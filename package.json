@@ -19,6 +19,7 @@
     "dotenv": "^16.6.1",
     "drizzle": "^1.4.0",
     "drizzle-orm": "^0.43.1",
+    "jszip": "^3.10.1",
     "mongoose": "^8.16.4",
     "mqtt": "^5.13.3",
     "node-ical": "^0.20.1",
