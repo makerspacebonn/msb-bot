@@ -93,6 +93,10 @@ export default defineCommandHandler({
     const days = interaction.options.getInteger("days", true);
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
+    const startedAt = Date.now();
+    const progress = makeProgress(interaction, logger);
+    await progress.force(`⏳ Starte Export der letzten ${days} Tage…`);
+
     const now = Date.now();
     const afterTs = now - days * 86_400_000;
     const afterSnowflake = SnowflakeUtil.generate({
@@ -152,7 +156,16 @@ export default defineCommandHandler({
       }
     }
 
-    for (const parent of parentChannels) {
+    await progress.force(
+      `🔍 ${parentChannels.length} Kanäle gefunden` +
+        (hiddenByRole > 0
+          ? ` (${hiddenByRole} per Rollensichtbarkeit ausgeschlossen)`
+          : "") +
+        `. Suche Threads/Forum-Posts…`,
+    );
+
+    for (let i = 0; i < parentChannels.length; i++) {
+      const parent = parentChannels[i];
       if (!THREAD_CONTAINER_TYPES.includes(parent.type)) continue;
       const container = parent as ThreadContainer;
       try {
@@ -173,15 +186,29 @@ export default defineCommandHandler({
           "could not fetch archived threads",
         );
       }
+      await progress.maybe(
+        `🔍 Suche Threads… (${i + 1}/${parentChannels.length} Kanäle) — ` +
+          `bisher ${cachedThreads.size} Threads gefunden`,
+      );
     }
 
     const records: MessageRecord[] = [];
     let processedChannels = 0;
     let skipped = 0;
+    const fetchableParents = parentChannels.filter(
+      (p) => PARENT_TEXT_TYPES.includes(p.type) && isFetchable(p, botMember),
+    );
+    const fetchableThreads = [...cachedThreads.values()].filter((t) =>
+      isFetchable(t, botMember),
+    );
+    const totalToFetch = fetchableParents.length + fetchableThreads.length;
 
-    for (const parent of parentChannels) {
-      if (!PARENT_TEXT_TYPES.includes(parent.type)) continue;
-      if (!isFetchable(parent, botMember)) continue;
+    await progress.force(
+      `📥 Lese Nachrichten aus ${fetchableParents.length} Kanälen + ` +
+        `${fetchableThreads.length} Threads…`,
+    );
+
+    for (const parent of fetchableParents) {
       processedChannels++;
       try {
         const fetched = await fetchSince(
@@ -195,10 +222,13 @@ export default defineCommandHandler({
         skipped++;
         logFetchError(logger, parent.name, err);
       }
+      await progress.maybe(
+        `📥 ${processedChannels}/${totalToFetch} — #${parent.name} ` +
+          `(${records.length} Nachrichten bisher)`,
+      );
     }
 
-    for (const thread of cachedThreads.values()) {
-      if (!isFetchable(thread, botMember)) continue;
+    for (const thread of fetchableThreads) {
       const parent = thread.parent ?? null;
       processedChannels++;
       try {
@@ -208,7 +238,15 @@ export default defineCommandHandler({
         skipped++;
         logFetchError(logger, thread.name, err);
       }
+      await progress.maybe(
+        `📥 ${processedChannels}/${totalToFetch} — 🧵 ${thread.name} ` +
+          `(${records.length} Nachrichten bisher)`,
+      );
     }
+
+    await progress.force(
+      `📦 ${records.length} Nachrichten gelesen. Erstelle Zip-Archiv…`,
+    );
 
     records.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
@@ -231,9 +269,10 @@ export default defineCommandHandler({
       return;
     }
 
+    const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
     const summary =
-      `${records.length} Nachrichten aus ${processedChannels - skipped} Kanälen/Threads ` +
-      `(${days} Tage)${skipped > 0 ? `, ${skipped} übersprungen` : ""}` +
+      `✅ ${records.length} Nachrichten aus ${processedChannels - skipped} Kanälen/Threads ` +
+      `(${days} Tage, ${elapsed}s)${skipped > 0 ? `, ${skipped} übersprungen` : ""}` +
       `${hiddenByRole > 0 ? `, ${hiddenByRole} Kanäle wegen Rollensichtbarkeit ausgeschlossen` : ""}.`;
 
     await interaction.editReply({
@@ -242,6 +281,36 @@ export default defineCommandHandler({
     });
   },
 });
+
+interface ProgressReporter {
+  maybe: (content: string) => Promise<void>;
+  force: (content: string) => Promise<void>;
+}
+
+function makeProgress(
+  interaction: ChatInputCommandInteraction,
+  logger: { warn: (...a: unknown[]) => void },
+): ProgressReporter {
+  let lastEditAt = 0;
+  const minIntervalMs = 1500;
+
+  const send = async (content: string): Promise<void> => {
+    try {
+      await interaction.editReply({ content });
+      lastEditAt = Date.now();
+    } catch (err) {
+      logger.warn({ err }, "progress edit failed");
+    }
+  };
+
+  return {
+    maybe: (content) => {
+      if (Date.now() - lastEditAt < minIntervalMs) return Promise.resolve();
+      return send(content);
+    },
+    force: (content) => send(content),
+  };
+}
 
 function isAllowed(
   interaction: ChatInputCommandInteraction,
