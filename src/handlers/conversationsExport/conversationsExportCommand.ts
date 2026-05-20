@@ -10,6 +10,7 @@ import {
   MediaChannel,
   MessageFlags,
   PermissionsBitField,
+  Role,
   SlashCommandBuilder,
   SnowflakeUtil,
   TextChannel,
@@ -28,6 +29,7 @@ const configSlice = registerConfigSlice({
   conversationsExport: z.object({
     allowedUserIds: z.array(z.string()).default([]),
     allowedRoleId: z.string().optional(),
+    visibleToRoleIds: z.array(z.string()).default([]),
   }),
 });
 
@@ -106,8 +108,26 @@ export default defineCommandHandler({
       return;
     }
 
+    const visibilityRoles: Role[] = [];
+    const missingRoleIds: string[] = [];
+    for (const id of config.conversationsExport.visibleToRoleIds) {
+      const role = guild.roles.cache.get(id);
+      if (role) visibilityRoles.push(role);
+      else missingRoleIds.push(id);
+    }
+    if (missingRoleIds.length > 0) {
+      await interaction.editReply({
+        content:
+          `Konfiguration fehlerhaft: visibleToRoleIds enthält Rollen, die ` +
+          `in der Guild nicht existieren: ${missingRoleIds.join(", ")}`,
+      });
+      return;
+    }
+
     const parentChannels: GuildBasedChannel[] = [];
+    const visibleParentIds = new Set<string>();
     const cachedThreads = new Map<string, ThreadChannel>();
+    let hiddenByRole = 0;
     for (const channel of guild.channels.cache.values()) {
       if (channel.isThread()) {
         cachedThreads.set(channel.id, channel as ThreadChannel);
@@ -115,7 +135,20 @@ export default defineCommandHandler({
         PARENT_TEXT_TYPES.includes(channel.type) ||
         THREAD_CONTAINER_TYPES.includes(channel.type)
       ) {
+        if (!isVisibleToAllRoles(channel, visibilityRoles)) {
+          hiddenByRole++;
+          continue;
+        }
         parentChannels.push(channel);
+        visibleParentIds.add(channel.id);
+      }
+    }
+
+    if (visibilityRoles.length > 0) {
+      for (const [id, t] of cachedThreads) {
+        if (!t.parentId || !visibleParentIds.has(t.parentId)) {
+          cachedThreads.delete(id);
+        }
       }
     }
 
@@ -200,7 +233,8 @@ export default defineCommandHandler({
 
     const summary =
       `${records.length} Nachrichten aus ${processedChannels - skipped} Kanälen/Threads ` +
-      `(${days} Tage)${skipped > 0 ? `, ${skipped} übersprungen` : ""}.`;
+      `(${days} Tage)${skipped > 0 ? `, ${skipped} übersprungen` : ""}` +
+      `${hiddenByRole > 0 ? `, ${hiddenByRole} Kanäle wegen Rollensichtbarkeit ausgeschlossen` : ""}.`;
 
     await interaction.editReply({
       content: summary,
@@ -222,6 +256,20 @@ function isAllowed(
     return true;
   }
   return false;
+}
+
+function isVisibleToAllRoles(
+  channel: GuildBasedChannel,
+  roles: Role[],
+): boolean {
+  if (roles.length === 0) return true;
+  for (const role of roles) {
+    const perms = channel.permissionsFor(role);
+    if (!perms || !perms.has(PermissionsBitField.Flags.ViewChannel)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function isFetchable(
