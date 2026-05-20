@@ -3,9 +3,11 @@ import {
   ChannelType,
   ChatInputCommandInteraction,
   DiscordAPIError,
+  ForumChannel,
   GuildBasedChannel,
   GuildMemberRoleManager,
   InteractionContextType,
+  MediaChannel,
   MessageFlags,
   PermissionsBitField,
   SlashCommandBuilder,
@@ -33,17 +35,22 @@ declare module "../../Services/registry" {
   interface Config extends z.infer<typeof configSlice> {}
 }
 
-const READABLE_TEXT_TYPES: ReadonlyArray<ChannelType> = [
+const PARENT_TEXT_TYPES: ReadonlyArray<ChannelType> = [
   ChannelType.GuildText,
   ChannelType.GuildAnnouncement,
-  ChannelType.PublicThread,
-  ChannelType.PrivateThread,
-  ChannelType.AnnouncementThread,
+];
+
+const THREAD_CONTAINER_TYPES: ReadonlyArray<ChannelType> = [
+  ChannelType.GuildText,
+  ChannelType.GuildAnnouncement,
+  ChannelType.GuildForum,
+  ChannelType.GuildMedia,
 ];
 
 const DISCORD_ATTACHMENT_LIMIT_BYTES = 24 * 1024 * 1024;
 
-type FetchableChannel = TextChannel | ThreadChannel;
+type TextLikeChannel = TextChannel | ThreadChannel;
+type ThreadContainer = TextChannel | ForumChannel | MediaChannel;
 
 export default defineCommandHandler({
   name: "export-conversations",
@@ -99,29 +106,74 @@ export default defineCommandHandler({
       return;
     }
 
-    const channels: FetchableChannel[] = [];
+    const parentChannels: GuildBasedChannel[] = [];
+    const cachedThreads = new Map<string, ThreadChannel>();
     for (const channel of guild.channels.cache.values()) {
-      if (!isFetchable(channel, botMember)) continue;
-      channels.push(channel as FetchableChannel);
+      if (channel.isThread()) {
+        cachedThreads.set(channel.id, channel as ThreadChannel);
+      } else if (
+        PARENT_TEXT_TYPES.includes(channel.type) ||
+        THREAD_CONTAINER_TYPES.includes(channel.type)
+      ) {
+        parentChannels.push(channel);
+      }
+    }
+
+    for (const parent of parentChannels) {
+      if (!THREAD_CONTAINER_TYPES.includes(parent.type)) continue;
+      const container = parent as ThreadContainer;
+      try {
+        const active = await container.threads.fetchActive();
+        for (const t of active.threads.values()) cachedThreads.set(t.id, t);
+      } catch (err) {
+        logger.warn(
+          { channel: parent.name, err },
+          "could not fetch active threads",
+        );
+      }
+      try {
+        const archived = await container.threads.fetchArchived({ limit: 100 });
+        for (const t of archived.threads.values()) cachedThreads.set(t.id, t);
+      } catch (err) {
+        logger.warn(
+          { channel: parent.name, err },
+          "could not fetch archived threads",
+        );
+      }
     }
 
     const records: MessageRecord[] = [];
+    let processedChannels = 0;
     let skipped = 0;
 
-    for (const channel of channels) {
+    for (const parent of parentChannels) {
+      if (!PARENT_TEXT_TYPES.includes(parent.type)) continue;
+      if (!isFetchable(parent, botMember)) continue;
+      processedChannels++;
       try {
-        const fetched = await fetchSince(channel, afterSnowflake, afterTs);
+        const fetched = await fetchSince(
+          parent as TextChannel,
+          afterSnowflake,
+          afterTs,
+          undefined,
+        );
         records.push(...fetched);
       } catch (err) {
         skipped++;
-        if (err instanceof DiscordAPIError) {
-          logger.warn(
-            { channel: channel.name, code: err.code },
-            "skipping channel during export",
-          );
-        } else {
-          logger.error({ channel: channel.name, err }, "export fetch error");
-        }
+        logFetchError(logger, parent.name, err);
+      }
+    }
+
+    for (const thread of cachedThreads.values()) {
+      if (!isFetchable(thread, botMember)) continue;
+      const parent = thread.parent ?? null;
+      processedChannels++;
+      try {
+        const fetched = await fetchSince(thread, afterSnowflake, afterTs, parent);
+        records.push(...fetched);
+      } catch (err) {
+        skipped++;
+        logFetchError(logger, thread.name, err);
       }
     }
 
@@ -141,14 +193,14 @@ export default defineCommandHandler({
         content:
           `Export zu groß (${formatBytes(buffer.byteLength)}). ` +
           `Bitte einen kleineren Zeitraum wählen. ` +
-          `${records.length} Nachrichten aus ${channels.length - skipped} Kanälen wären enthalten.`,
+          `${records.length} Nachrichten aus ${processedChannels - skipped} Kanälen wären enthalten.`,
       });
       return;
     }
 
     const summary =
-      `${records.length} Nachrichten aus ${channels.length - skipped} Kanälen ` +
-      `(${days} Tage)${skipped > 0 ? `, ${skipped} Kanal/Kanäle übersprungen` : ""}.`;
+      `${records.length} Nachrichten aus ${processedChannels - skipped} Kanälen/Threads ` +
+      `(${days} Tage)${skipped > 0 ? `, ${skipped} übersprungen` : ""}.`;
 
     await interaction.editReply({
       content: summary,
@@ -173,11 +225,18 @@ function isAllowed(
 }
 
 function isFetchable(
-  channel: GuildBasedChannel,
+  channel: GuildBasedChannel | ThreadChannel,
   botMember: { id: string },
 ): boolean {
-  if (!READABLE_TEXT_TYPES.includes(channel.type)) return false;
-  const c = channel as TextChannel | ThreadChannel;
+  const fetchableTypes: ChannelType[] = [
+    ChannelType.GuildText,
+    ChannelType.GuildAnnouncement,
+    ChannelType.PublicThread,
+    ChannelType.PrivateThread,
+    ChannelType.AnnouncementThread,
+  ];
+  if (!fetchableTypes.includes(channel.type)) return false;
+  const c = channel as TextLikeChannel;
   if (typeof (c as TextChannel).viewable === "boolean" && !(c as TextChannel).viewable) {
     return false;
   }
@@ -189,13 +248,52 @@ function isFetchable(
   );
 }
 
+function channelTypeName(t: ChannelType): string {
+  switch (t) {
+    case ChannelType.GuildText:
+      return "text";
+    case ChannelType.GuildAnnouncement:
+      return "announcement";
+    case ChannelType.GuildForum:
+      return "forum";
+    case ChannelType.GuildMedia:
+      return "media";
+    case ChannelType.PublicThread:
+      return "public_thread";
+    case ChannelType.PrivateThread:
+      return "private_thread";
+    case ChannelType.AnnouncementThread:
+      return "announcement_thread";
+    default:
+      return `type_${t}`;
+  }
+}
+
 async function fetchSince(
-  channel: FetchableChannel,
+  channel: TextLikeChannel,
   afterSnowflake: string,
   afterTs: number,
+  parent: GuildBasedChannel | null | undefined,
 ): Promise<MessageRecord[]> {
   const out: MessageRecord[] = [];
   let cursor = afterSnowflake;
+
+  const channelType = channelTypeName(channel.type);
+  const parentInfo = parent
+    ? {
+        id: parent.id,
+        name: parent.name,
+        type: channelTypeName(parent.type),
+      }
+    : undefined;
+
+  const parentMessageId =
+    channel.isThread() &&
+    parent &&
+    (parent.type === ChannelType.GuildText ||
+      parent.type === ChannelType.GuildAnnouncement)
+      ? channel.id
+      : undefined;
 
   while (true) {
     const batch = await channel.messages.fetch({ limit: 100, after: cursor });
@@ -211,6 +309,11 @@ async function fetchSince(
         id: m.id,
         channelId: channel.id,
         channelName: channel.name,
+        channelType,
+        parentChannelId: parentInfo?.id,
+        parentChannelName: parentInfo?.name,
+        parentChannelType: parentInfo?.type,
+        parentMessageId,
         threadId: channel.isThread() ? channel.id : undefined,
         authorId: m.author.id,
         authorTag: m.author.tag,
@@ -238,6 +341,18 @@ async function fetchSince(
   }
 
   return out;
+}
+
+function logFetchError(
+  logger: { warn: (...a: unknown[]) => void; error: (...a: unknown[]) => void },
+  name: string,
+  err: unknown,
+): void {
+  if (err instanceof DiscordAPIError) {
+    logger.warn({ channel: name, code: err.code }, "skipping during export");
+  } else {
+    logger.error({ channel: name, err }, "export fetch error");
+  }
 }
 
 function formatBytes(bytes: number): string {

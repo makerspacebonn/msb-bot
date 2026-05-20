@@ -14,6 +14,11 @@ export interface MessageRecord {
   id: string;
   channelId: string;
   channelName: string;
+  channelType: string;
+  parentChannelId?: string;
+  parentChannelName?: string;
+  parentChannelType?: string;
+  parentMessageId?: string;
   threadId?: string;
   authorId: string;
   authorTag: string;
@@ -24,14 +29,6 @@ export interface MessageRecord {
   embeds: unknown[];
   reactions: ReactionRecord[];
   replyToMessageId?: string;
-}
-
-export interface ChannelGroup {
-  channelId: string;
-  channelName: string;
-  isThread: boolean;
-  messageCount: number;
-  messages: ChannelGroupMessage[];
 }
 
 export interface ChannelGroupMessage {
@@ -45,32 +42,81 @@ export interface ChannelGroupMessage {
   embeds: unknown[];
   reactions: ReactionRecord[];
   replyToMessageId?: string;
+  thread?: ChannelGroup;
+}
+
+export interface ChannelGroup {
+  channelId: string;
+  channelName: string;
+  channelType: string;
+  isThread: boolean;
+  originMessageId?: string;
+  messageCount: number;
+  messages: ChannelGroupMessage[];
+  threads: ChannelGroup[];
 }
 
 export interface ExportDocument {
   exportedAt: string;
   channelCount: number;
+  threadCount: number;
   messageCount: number;
   channels: ChannelGroup[];
 }
 
 export class MessageExporter {
   static toDocument(records: MessageRecord[]): ExportDocument {
-    const byChannel = new Map<string, ChannelGroup>();
+    const topLevel = new Map<string, ChannelGroup>();
 
-    for (const r of records) {
-      let group = byChannel.get(r.channelId);
-      if (!group) {
-        group = {
-          channelId: r.channelId,
-          channelName: r.channelName,
-          isThread: r.threadId !== undefined,
+    const ensureTop = (
+      id: string,
+      name: string,
+      type: string,
+    ): ChannelGroup => {
+      let g = topLevel.get(id);
+      if (!g) {
+        g = {
+          channelId: id,
+          channelName: name,
+          channelType: type,
+          isThread: false,
           messageCount: 0,
           messages: [],
+          threads: [],
         };
-        byChannel.set(r.channelId, group);
+        topLevel.set(id, g);
       }
-      group.messages.push({
+      return g;
+    };
+
+    const ensureThread = (
+      parent: ChannelGroup,
+      id: string,
+      name: string,
+      type: string,
+      originMessageId: string | undefined,
+    ): ChannelGroup => {
+      let t = parent.threads.find((x) => x.channelId === id);
+      if (!t) {
+        t = {
+          channelId: id,
+          channelName: name,
+          channelType: type,
+          isThread: true,
+          originMessageId,
+          messageCount: 0,
+          messages: [],
+          threads: [],
+        };
+        parent.threads.push(t);
+      } else if (!t.originMessageId && originMessageId) {
+        t.originMessageId = originMessageId;
+      }
+      return t;
+    };
+
+    for (const r of records) {
+      const msg: ChannelGroupMessage = {
         id: r.id,
         authorId: r.authorId,
         authorTag: r.authorTag,
@@ -81,22 +127,69 @@ export class MessageExporter {
         embeds: r.embeds,
         reactions: r.reactions,
         replyToMessageId: r.replyToMessageId,
-      });
+      };
+
+      if (r.parentChannelId) {
+        const parent = ensureTop(
+          r.parentChannelId,
+          r.parentChannelName ?? r.parentChannelId,
+          r.parentChannelType ?? "unknown",
+        );
+        const thread = ensureThread(
+          parent,
+          r.channelId,
+          r.channelName,
+          r.channelType,
+          r.parentMessageId,
+        );
+        thread.messages.push(msg);
+      } else {
+        const group = ensureTop(r.channelId, r.channelName, r.channelType);
+        group.messages.push(msg);
+      }
     }
 
-    const channels = [...byChannel.values()]
-      .map((g) => ({
-        ...g,
-        messages: g.messages
-          .slice()
-          .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-        messageCount: g.messages.length,
-      }))
-      .sort((a, b) => a.channelName.localeCompare(b.channelName));
+    const finalize = (g: ChannelGroup): void => {
+      g.messages.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      g.messageCount = g.messages.length;
+      g.threads.sort((a, b) => a.channelName.localeCompare(b.channelName));
+      g.threads.forEach(finalize);
+    };
+
+    const channels = [...topLevel.values()].sort((a, b) =>
+      a.channelName.localeCompare(b.channelName),
+    );
+    channels.forEach(finalize);
+
+    for (const channel of channels) {
+      const remaining: ChannelGroup[] = [];
+      for (const thread of channel.threads) {
+        if (thread.originMessageId) {
+          const origin = channel.messages.find(
+            (m) => m.id === thread.originMessageId,
+          );
+          if (origin) {
+            origin.thread = thread;
+            continue;
+          }
+        }
+        remaining.push(thread);
+      }
+      channel.threads = remaining;
+    }
+
+    const threadCount = channels.reduce(
+      (sum, c) =>
+        sum +
+        c.threads.length +
+        c.messages.reduce((s, m) => s + (m.thread ? 1 : 0), 0),
+      0,
+    );
 
     return {
       exportedAt: new Date().toISOString(),
       channelCount: channels.length,
+      threadCount,
       messageCount: records.length,
       channels,
     };
@@ -111,40 +204,44 @@ export class MessageExporter {
       return "_No messages in the selected timeframe._\n";
     }
 
-    const byChannel = new Map<string, MessageRecord[]>();
-    for (const r of records) {
-      const list = byChannel.get(r.channelName) ?? [];
-      list.push(r);
-      byChannel.set(r.channelName, list);
-    }
-
-    const channelNames = [...byChannel.keys()].sort((a, b) => a.localeCompare(b));
+    const doc = MessageExporter.toDocument(records);
     const sections: string[] = [];
 
-    for (const channelName of channelNames) {
-      const messages = byChannel.get(channelName)!.slice().sort((a, b) =>
-        a.createdAt.localeCompare(b.createdAt),
-      );
-      const lines: string[] = [`## #${channelName}`, ""];
-      for (const m of messages) {
-        const ts = formatTimestamp(m.createdAt);
-        const content = m.content.length > 0 ? m.content : "_(no text content)_";
-        lines.push(`**[${ts}] @${m.authorTag}**: ${content}`);
-        for (const att of m.attachments) {
-          lines.push(`  ↳ attachment: ${att.name} (${att.url})`);
-        }
-        if (m.reactions.length > 0) {
-          const r = m.reactions
-            .map((x) => `${x.emoji}×${x.count}`)
-            .join(" ");
-          lines.push(`  ↳ reactions: ${r}`);
-        }
+    for (const channel of doc.channels) {
+      const lines: string[] = [`## #${channel.channelName}`, ""];
+      renderMessages(lines, channel.messages, "");
+      for (const thread of channel.threads) {
+        lines.push("", `### ↳ ${thread.channelName} _(forum post / orphan thread)_`, "");
+        renderMessages(lines, thread.messages, "");
       }
       lines.push("");
       sections.push(lines.join("\n"));
     }
 
     return sections.join("\n");
+  }
+}
+
+function renderMessages(
+  lines: string[],
+  messages: ChannelGroupMessage[],
+  indent: string,
+): void {
+  for (const m of messages) {
+    const ts = formatTimestamp(m.createdAt);
+    const content = m.content.length > 0 ? m.content : "_(no text content)_";
+    lines.push(`${indent}**[${ts}] @${m.authorTag}**: ${content}`);
+    for (const att of m.attachments) {
+      lines.push(`${indent}  ↳ attachment: ${att.name} (${att.url})`);
+    }
+    if (m.reactions.length > 0) {
+      const r = m.reactions.map((x) => `${x.emoji}×${x.count}`).join(" ");
+      lines.push(`${indent}  ↳ reactions: ${r}`);
+    }
+    if (m.thread) {
+      lines.push(`${indent}  ↳ thread: ${m.thread.channelName}`);
+      renderMessages(lines, m.thread.messages, `${indent}    `);
+    }
   }
 }
 
