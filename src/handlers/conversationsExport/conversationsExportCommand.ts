@@ -175,7 +175,7 @@ function isAllowed(
 function isFetchable(
   channel: GuildBasedChannel,
   botMember: { id: string },
-): channel is FetchableChannel {
+): boolean {
   if (!READABLE_TEXT_TYPES.includes(channel.type)) return false;
   const c = channel as TextChannel | ThreadChannel;
   if (typeof (c as TextChannel).viewable === "boolean" && !(c as TextChannel).viewable) {
