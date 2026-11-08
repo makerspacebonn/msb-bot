@@ -1,0 +1,6 @@
+# Accepted findings. Each entry needs a reason and a review date.
+
+# ip-address <=10.3.0 SSRF (GHSA-mwp4-54f8-5fhr), pulled in via mqtt > socks.
+# Only reachable when connecting through a SOCKS proxy, which the bot never does.
+# Fix needs a major-version override of a transitive dep. Review: 2027-02-01
+CVE-2026-69192

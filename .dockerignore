@@ -5,7 +5,6 @@
 .claude
 node_modules
 uploads
-k8s
 tests
 *.pdf
 .env
