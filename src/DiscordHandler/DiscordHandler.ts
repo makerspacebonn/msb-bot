@@ -110,7 +110,7 @@ export class DiscordHandler {
                   discordHandler: this,
                   ...this.services,
                 };
-            action.execute(args, ctx);
+            this.safeInvoke(action.getName(), () => action.execute(args, ctx));
           });
         } else {
           this.logger.trace(
@@ -118,9 +118,9 @@ export class DiscordHandler {
             action.eventType.toString(),
             action.constructor.name,
           );
-          this.client.on(
-            action.eventType.toString(),
-            action.run.bind(this, this.client, this),
+          const run = action.run.bind(this, this.client, this);
+          this.client.on(action.eventType.toString(), (...args) =>
+            this.safeInvoke(action.getName(), () => run(...args)),
           );
         }
         this.events.set(action.getName(), action);
@@ -156,7 +156,7 @@ export class DiscordHandler {
         } else if (typeof command.execute === "function") {
           // Legacy execute path.
           this.logger.debug("executing command %o", command.command.name);
-          command.execute({
+          await command.execute({
             interaction,
             client: this.client,
             discordHandler: this,
@@ -164,10 +164,14 @@ export class DiscordHandler {
           });
         } else {
           // Legacy run path.
-          command.run(this.client, interaction, this);
+          await command.run(this.client, interaction, this);
         }
       } catch (error) {
-        console.error(`ERROR running ${interaction.commandName}`, error);
+        this.logger.error(
+          { err: error },
+          "ERROR running command %s",
+          interaction.commandName,
+        );
       }
     });
     this.refreshCommands();
@@ -275,6 +279,21 @@ export class DiscordHandler {
 
   service(name: string) {
     return this.services[name] || null;
+  }
+
+  // Run an event handler so that neither a synchronous throw nor a rejected
+  // promise can escape into the EventEmitter and crash the process.
+  private safeInvoke(name: string, fn: () => unknown) {
+    const onError = (error: unknown) =>
+      this.logger.error({ err: error }, "event handler %s failed", name);
+    try {
+      const result = fn();
+      if (result && typeof (result as Promise<unknown>).catch === "function") {
+        (result as Promise<unknown>).catch(onError);
+      }
+    } catch (error) {
+      onError(error);
+    }
   }
 
   isEvent(eventName: string) {
