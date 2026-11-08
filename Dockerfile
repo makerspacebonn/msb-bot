@@ -1,42 +1,38 @@
-# use the official Bun image
+# use the official Bun image, pinned to a specific version for reproducible builds
 # see all versions at https://hub.docker.com/r/oven/bun/tags
-FROM oven/bun:alpine AS base
+ARG BUN_VERSION=1.4.4
+
+# --- deps: install production dependencies only ---
+FROM oven/bun:${BUN_VERSION}-alpine AS deps
+WORKDIR /usr
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production --ignore-scripts \
+    && rm -rf /root/.bun/install/cache
+
+# --- runtime ---
+FROM oven/bun:${BUN_VERSION}-alpine AS runtime
 WORKDIR /usr
 
+# patch OS packages, then add timezone + locale support
+RUN apk upgrade --no-cache \
+    && apk add --no-cache \
+        tzdata \
+        icu-data-full \
+        icu-libs \
+        musl-locales \
+        musl-locales-lang \
+    && ln -sf /usr/share/zoneinfo/Europe/Berlin /etc/localtime
 
-RUN apk add --update --no-cache tzdata
-RUN ln -s /usr/share/zoneinfo/Europe/Brussels /etc/localtime
-
-# Install required packages for locale support
-RUN apk add --no-cache \
-    icu-data-full \
-    icu-libs
-
-# Set the timezone
-ENV TZ=Europe/Berlin
-
-# Set up locale environment variables
-ENV LANG=de_DE.UTF-8 \
+ENV TZ=Europe/Berlin \
+    LANG=de_DE.UTF-8 \
     LANGUAGE=de_DE:de \
-    LC_ALL=de_DE.UTF-8
+    LC_ALL=de_DE.UTF-8 \
+    NODE_ENV=production
 
-# Optional: Install additional locale packages if needed
-RUN apk add --no-cache \
-    musl-locales \
-    musl-locales-lang
-
-# install dependencies into temp directory
-# this will cache them and speed up future builds
-COPY package.json package.json
-COPY bun.lock bun.lock
-RUN bun install --frozen-lockfile
-
-ENV NODE_ENV=production
-COPY drizzle.config.ts drizzle.config.ts
+COPY --from=deps /usr/node_modules node_modules
+COPY package.json drizzle.config.ts ./
 COPY ./src src
 
-# run the app
+# run the app as the unprivileged bun user; app files stay root-owned (read-only)
 USER bun
-EXPOSE 80/tcp
 ENTRYPOINT [ "bun", "run", "src/index.js" ]
-
