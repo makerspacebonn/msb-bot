@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, mock, test} from "bun:test";
 import {DiscordHandler} from "../../src/DiscordHandler/DiscordHandler";
-import {Client} from "discord.js";
+import {Client, Events} from "discord.js";
 import pino from "pino";
 
 const logger = pino({
@@ -29,7 +29,7 @@ describe("Discord Command Loader", () => {
             const {testService, client } = await initTestHandler("singleEvent")
             expect(testService).not.toHaveBeenCalled()
             // @ts-ignore
-            client.emit("ready")
+            client.emit(Events.ClientReady)
             expect(testService).toHaveBeenCalled()
         })
 
@@ -37,7 +37,7 @@ describe("Discord Command Loader", () => {
         const {testService, client} = await initTestHandler("subfolders")
         expect(testService).not.toHaveBeenCalled()
         // @ts-ignore
-        client.emit("ready")
+        client.emit(Events.ClientReady)
         expect(testService).toBeCalledTimes(1)
     })
 
@@ -46,7 +46,7 @@ describe("Discord Command Loader", () => {
 
         expect(testService).not.toHaveBeenCalled()
         // @ts-ignore
-        client.emit("ready")
+        client.emit(Events.ClientReady)
         expect(testService).toBeCalledTimes(2)
     })
 
@@ -55,7 +55,7 @@ describe("Discord Command Loader", () => {
 
         expect(testService).not.toHaveBeenCalled()
         // @ts-ignore
-        client.emit("ready")
+        client.emit(Events.ClientReady)
         expect(testService).toBeCalledTimes(2)
     })
 
@@ -64,7 +64,7 @@ describe("Discord Command Loader", () => {
 
         expect(testService).not.toHaveBeenCalled()
         // @ts-ignore
-        client.emit("ready")
+        client.emit(Events.ClientReady)
         expect(testService).toBeCalledTimes(2)
     })
 });

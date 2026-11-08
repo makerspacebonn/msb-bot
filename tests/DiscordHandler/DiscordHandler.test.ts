@@ -1,6 +1,6 @@
 import {describe, expect, test, beforeEach, mock} from "bun:test";
 import {DiscordHandler} from "../../src/DiscordHandler/DiscordHandler";
-import {Client} from "discord.js";
+import {Client, Events} from "discord.js";
 import pino from "pino";
 
 const logger = pino({
@@ -37,7 +37,7 @@ describe("Discord Handler - Events", () => {
             client: new Client ({intents: [] }),
             logger
         })
-        expect(discordHandler.isEvent('ready')).toBeTrue()
+        expect(discordHandler.isEvent(Events.ClientReady)).toBeTrue()
     })
 
     test("is not event", async () => {

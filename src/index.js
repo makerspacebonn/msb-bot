@@ -1,6 +1,6 @@
 import spaceStateInfo from './handlers/spaceState/SpaceStateInfo'
 
-const { Client, GatewayIntentBits, Partials } = require('discord.js');
+const { Client, Events, GatewayIntentBits, Partials } = require('discord.js');
 const { join } = require('path')
 const { TrashService, icsTrashRepository, RealDateService } = require('./Services/TrashService')
 const { DiscordHandler } = require('./DiscordHandler/DiscordHandler')
@@ -40,7 +40,7 @@ async function migrateDB() {
 
 
 const logger = pino({
-  level: 'trace',
+  level: process.env.LOG_LEVEL ?? (process.env.NODE_ENV === 'production' ? 'info' : 'trace'),
   transport: {
     target: 'pino-pretty',
     options: {
@@ -102,7 +102,7 @@ try {
   process.exit(1)
 }
 
-client.on('ready', () => {
+client.on(Events.ClientReady, () => {
   console.log('client ready')
   logger.info('Client Ready! ---------------------');
   const trashDiscordService = new TrashDiscordService(client, trashService, logger)
