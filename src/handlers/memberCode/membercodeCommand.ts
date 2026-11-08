@@ -10,7 +10,7 @@ import {
 import {CommandHandler} from "../../DiscordHandler/DiscordHandler";
 import {drizzle} from "drizzle-orm/node-postgres";
 import * as schema from "../../db/schema";
-import {eq, and} from "drizzle-orm";
+import {eq, and, isNull} from "drizzle-orm";
 import {NodePgDatabase} from "drizzle-orm/node-postgres/driver";
 const appConfig = require('../../../msb.config')
 
@@ -40,8 +40,8 @@ export class MembercodeCommandHandler implements CommandHandler {
             .validateIfAlreadyMember()
             .validateEnteredCode()
             .validateThatCodeExistsAndHasntBeenUsed()
+            .claimCode()
             .assignMemberRole()
-            .markCodeAsUsed()
             .informUserAboutSuccess()
             .informAboutErrors()
     }
@@ -66,7 +66,7 @@ class MembercodeCommand {
     constructor({interaction}: { interaction: ChatInputCommandInteraction }) {
         this.interaction = interaction
         this.promise = Promise.resolve();
-        this.db = drizzle(process.env.DATABASE_URL, {schema, logger: true});
+        this.db = drizzle(process.env.DATABASE_URL, {schema});
     }
 
     showUserThatWeAreProcessing() : this {
@@ -78,7 +78,6 @@ class MembercodeCommand {
 
     validateIfAlreadyMember() : this {
         this.promise = this.promise.then(() => {
-            console.log("inside promise")
             if(this.interaction.member.roles instanceof GuildMemberRoleManager && this.interaction.member.roles.cache.has(appConfig.membercodes.roleId)) {
                 throw new ValidationError('Du bist doch schon Mitglied. Hör auf rumzuspielen und bastel lieber was für den MakerSpacce.')
             }
@@ -113,7 +112,6 @@ class MembercodeCommand {
 
     validateThatCodeExistsAndHasntBeenUsed() {
         this.promise = this.promise.then(async ([code_part1, code_part2, code]) => {
-            console.log("1")
             const memberCode = await this.db.query.memberCodesTable.findFirst({where: (codes) =>
                 and(
                     eq(codes.code, code_part1),
@@ -121,7 +119,6 @@ class MembercodeCommand {
                     eq(codes.guildId, this.interaction.guild.id)
                 )
             })
-            console.log("2")
             if (!memberCode || memberCode.code != code_part1) {
                 throw new ValidationError(`Den Code **${code}** haben wir leider nicht gefunden.`);
             }
@@ -135,22 +132,49 @@ class MembercodeCommand {
         return this
     }
 
-    markCodeAsUsed() {
+    // Atomically claim the code: the `user_id IS NULL` guard makes the
+    // check-and-set a single statement, so two concurrent redemptions of the
+    // same code cannot both succeed.
+    claimCode() {
         this.promise = this.promise.then(async (memberCode) => {
-            const x = await this.db.update(schema.memberCodesTable)
+            const claimed = await this.db.update(schema.memberCodesTable)
                 .set({userId: this.interaction.user.id, usedAt: new Date()})
-                .where(eq(schema.memberCodesTable.id, parseInt(memberCode.id)))
-            console.log(x)
+                .where(and(
+                    eq(schema.memberCodesTable.id, memberCode.id),
+                    eq(schema.memberCodesTable.guildId, this.interaction.guild.id),
+                    isNull(schema.memberCodesTable.userId),
+                ))
+                .returning({id: schema.memberCodesTable.id})
+            if (claimed.length === 0) {
+                throw new ValidationError(`Der Code wurde bereits verwendet.`);
+            }
+            return memberCode
         })
         return this
+    }
+
+    // Release a claimed code again, e.g. when the role could not be assigned.
+    private async releaseCode(memberCode: { id: number }) {
+        try {
+            await this.db.update(schema.memberCodesTable)
+                .set({userId: null, usedAt: null})
+                .where(and(
+                    eq(schema.memberCodesTable.id, memberCode.id),
+                    eq(schema.memberCodesTable.userId, this.interaction.user.id),
+                ))
+        } catch (e) {
+            console.error("failed to release member code", memberCode.id, e)
+        }
     }
 
     assignMemberRole() {
         this.promise = this.promise.then(async (memberCode) => {
             try {
-                await this.interaction.guild.members.cache.get(this.interaction.user.id).roles.add(appConfig.membercodes.roleId)
+                const member = await this.interaction.guild.members.fetch(this.interaction.user.id)
+                await member.roles.add(appConfig.membercodes.roleId)
             } catch (e) {
                 console.error(e)
+                await this.releaseCode(memberCode)
                 throw new ValidationError(`Sorry, ich darf Dich gar nicht freischalten. Vielleicht erlaubt mir das ja irgendwann jemand. solange sprich doch einfach <@689378839478009856> oder <@660471943866220544> an.`)
             }
             return memberCode

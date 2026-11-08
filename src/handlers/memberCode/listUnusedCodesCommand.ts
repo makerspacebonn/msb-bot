@@ -41,7 +41,7 @@ export class ListUnusedCodesCommandHandler implements CommandHandler {
             return
         }
 
-        const db = drizzle(process.env.DATABASE_URL, {schema, logger: true});
+        const db = drizzle(process.env.DATABASE_URL, {schema});
         const unusedCodes = await db.query.memberCodesTable.findMany({where: (codes) =>
                 and(
                     isNull(codes.usedAt),

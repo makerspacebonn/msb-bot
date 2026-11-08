@@ -11,6 +11,7 @@ import {CommandHandler} from "../../DiscordHandler/DiscordHandler";
 import {drizzle} from "drizzle-orm/node-postgres";
 import * as schema from "../../db/schema";
 import {CodePdf} from "./CodePdf";
+import {randomInt} from "node:crypto";
 
 /* TODO
     - add a check if the user is allowed to use this command
@@ -55,7 +56,7 @@ export class GenerateCodesCommandHandler implements CommandHandler {
         }
 
         const amount = interaction.options.getInteger('amount')
-        const db = drizzle(process.env.DATABASE_URL, {schema, logger: true});
+        const db = drizzle(process.env.DATABASE_URL, {schema});
         const codes = []
         let from,to
         for (let i = 0; i < amount; i++) {
@@ -63,7 +64,6 @@ export class GenerateCodesCommandHandler implements CommandHandler {
                 code: this.generateVoucherCode(),
                 guildId: interaction.guild.id,
             }).returning()
-            console.log(memberCode)
             codes.push(memberCode[0].code + '-' +memberCode[0].id)
             if (i == 0) from = memberCode[0].id
             if (i == amount-1) to = memberCode[0].id
@@ -95,7 +95,7 @@ export class GenerateCodesCommandHandler implements CommandHandler {
         let voucherCode = '';
 
         for (let i = 0; i < length; i++) {
-            const randomIndex = Math.floor(Math.random() * characters.length);
+            const randomIndex = randomInt(characters.length);
             voucherCode += characters[randomIndex];
         }
 
