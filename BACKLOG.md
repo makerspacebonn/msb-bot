@@ -138,6 +138,73 @@ These items existed in the original review but no longer fit the codebase. The f
 
 ---
 
+## Playbook retrofit gaps (added 2026-11-12)
+
+Gaps against the TypeScript/Bun starter checklist in `ai-development-skill/docs/languages/typescript-bun.md`. Intent only; approach is chosen when an item is pulled.
+
+### [ ] 17. A working lint/format check
+- **Problem:** `bunx eslint` crashes (ESLint 9 ignores the legacy `.eslintrc.json`), so there is no fast check after a change.
+- **Desired:** one zero-warning lint/format command that passes on `main` and runs in CI.
+- **AC:** the command exits 0 on a clean checkout; CI fails on a new lint error.
+
+### [ ] 18. Type-checking that passes and is enforced
+- **Problem:** `bunx tsc --noEmit` reports 49 errors, `tsconfig.json` is gitignored (so fresh clones and CI have none), and the strict flags from the playbook (`noUncheckedIndexedAccess`, `noImplicitOverride`, `verbatimModuleSyntax`, `isolatedModules`) are off.
+- **Desired:** a tracked tsconfig and a `typecheck` script that is green and part of the gate.
+- **AC:** `typecheck` exits 0 on a fresh clone; CI runs it.
+
+### [ ] 19. One-command quality gate with evidence
+- **Problem:** the gate is only `bun test`; there is no `qa` script that runs lint, typecheck and tests in order and leaves evidence.
+- **Desired:** a single `qa` command, referenced in CLAUDE.md `## Gate`, that writes a summary file.
+- **AC:** `qa` fails if any stage fails; the summary records each stage's result.
+
+### [ ] 20. Commit hooks that enforce the house rules
+- **Problem:** nothing stops a commit with lint errors, a non-conventional message, or AI attribution.
+- **Desired:** hooks that run the fast check and validate the commit message, installed with one setup command.
+- **AC:** a commit with a bad message or lint error is rejected locally.
+
+### [ ] 21. Supply-chain hygiene: install delay, automated updates, single lockfile
+- **Problem:** no `bunfig.toml` (no `minimumReleaseAge`), no Renovate / scheduled audit, and a stale `package-lock.json` sits next to `bun.lock`; jest leftovers (`@types/jest`, `ts-jest`) remain in devDependencies.
+- **Desired:** new releases are held back a day, dependency and action-pin updates arrive as PRs, and only the Bun lockfile exists.
+- **AC:** Renovate (or equivalent) opens update PRs; a weekly audit runs; `package-lock.json` is gone.
+
+### [ ] 22. Clean shutdown in the container
+- **Problem:** only SIGINT is handled; `docker stop` sends SIGTERM to Bun as PID 1, MQTT and the scheduler are never closed, and unhandled rejections are not trapped.
+- **Desired:** the bot stops accepting work, closes Discord/MQTT/DB/scheduler and exits on SIGTERM.
+- **AC:** `docker stop` exits within the grace period with a clean-shutdown log line.
+
+### [ ] 23. Migrations run on deploy
+- **Problem:** the bot doesn't apply Drizzle migrations at start (`migrateDB()` exists but its call is commented out in `src/index.js:54`); schema changes need a manual `db:migrate`.
+- **Desired:** the container applies pending migrations before the bot connects.
+- **AC:** a fresh database is fully migrated after the first container start.
+
+### [ ] 24. Standard dev lifecycle scripts
+- **Problem:** only `dev` exists; there are no detached `dev:start/stop/status/logs` wrappers, no `deps:check`/`security:scan`, and stray scratch files (`src/example.ts`, `src/generictest.ts`, `src/test*.ts`, `build.sh`, `output.pdf`) linger.
+- **Desired:** the playbook script set, so agents never run the bot inline.
+- **AC:** `dev:start` returns immediately and `dev:status` reports the running bot.
+
+---
+
+## Upcoming features (merged from `UPCOMING.md`, 2026-11-12)
+
+Feature ideas, not yet sliced into stories.
+
+- **welcome new users**
+- **help out new members with information**
+- **event info**
+  - announce events of the next 14 days
+  - announce event 1 day before
+  - list all events
+  - tell info about msb events
+- **inventory**
+  - tell me where i might find stuff
+  - tell me where i have to put stuff
+- **projects**
+  - inform about current projects
+- **knowledge**
+  - who has what knowledge
+
+---
+
 ## Recommended sequencing
 
 Done so far: #1, #2, #4, #6, #9, #10, #13, #15. Plus the projects feature removal (`d41f53d`) which fixed the only previously-failing test.

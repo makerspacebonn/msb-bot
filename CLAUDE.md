@@ -1,0 +1,43 @@
+# msb-bot
+
+Discord bot for the Makerspace Bonn (trash dates, space state via MQTT, member codes, welcome flow). Stack: Bun 1.4 · discord.js 14 · Drizzle (Postgres) · zod 4 · pino.
+
+Global rules (git, done-gate, secrets, verification, where knowledge goes) are imported from `~/.claude/CLAUDE.md`, so don't repeat them here. Only add rules **specific to this project**.
+
+## Commands
+```bash
+bun install            # one-time after clone
+bun run dev            # bot with --watch (needs .env + msb.config.json)
+bun test               # unit tests (tests/**/*.test.ts)
+bun run db:generate    # drizzle-kit: new migration from src/db/schema.ts
+bun run db:migrate     # apply migrations (needs DATABASE_URL)
+```
+Release: push to `main` → GitHub Actions tests, Trivy-scans and pushes `falkkuehnel/msb-bot:{latest,sha}` to Docker Hub (`.github/workflows/deploy.yaml`).
+
+## Gate
+- Fast check (after every change): none working yet (ESLint and tsc are not green; see `BACKLOG.md` #17, #18).
+- Full gate (before "done" / commit): `bun test`
+- Evidence: runner summary line `N pass / 0 fail`.
+
+## Rules
+- Bun only: `bun test`, never `bunx jest` or `npm test` (see `docs/runtime-traps.md`).
+- Keep `.github/workflows/deploy.yaml` intact: it is the playbook's reference pipeline (SHA-pinned actions, Trivy gate, SBOM). Registry stays Docker Hub (playbook decision D3, `docs/DECISIONS.md`).
+- New handlers use `defineEventHandler` / `defineCommandHandler` with explicit `needs`, and destructure ctx in `execute` (`src/handlers/spaceState/SpaceStateInfo.ts`). Legacy class handlers are being migrated (`BACKLOG.md` #3).
+- Config a handler reads is declared via `registerConfigSlice` (zod) so `start()` validates it before connecting.
+
+## Architecture
+- `src/index.js`: entry; builds client, services and `DiscordHandler`, calls `start()`, exits 1 on invalid config.
+- `src/DiscordHandler/`: framework. `ActionLoader.ts` loads `.ts` handlers from `src/handlers/`; `define.ts` typed helpers; `DiscordHandler.ts` dispatch with per-handler error isolation.
+- `src/Services/registry.ts`: augmentable `Services` / `Config` registries and `registerConfigSlice`.
+- `src/handlers/<feature>/`: one feature per folder (trashInfos, spaceState, memberCode, welcome*, conversationsExport, image).
+- `src/db/`: Drizzle schema + migrations (schema `makerspace_bot`).
+- `src/commands/`, `src/events/`: legacy, not loaded (`BACKLOG.md` #11).
+- `tests/`: bun tests; `tests/testData/` holds handler fixtures for the loader.
+
+## Docs (read before touching the area)
+| Topic | File |
+|---|---|
+| Backlog / upcoming features | `BACKLOG.md` |
+| Traps ("when X → check Y") | `docs/runtime-traps.md` |
+| Library choices ("for X use Y") | `docs/stack.md` |
+| Decisions | `docs/DECISIONS.md` |
