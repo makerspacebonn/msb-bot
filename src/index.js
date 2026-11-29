@@ -58,14 +58,11 @@ try {
 
 // Create a new client instance
 const client = new Client({
+  // Ask Discord only for what the bot uses (BACKLOG #27, docs/discord-access.md).
   intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent,
-    GatewayIntentBits.GuildMembers,
-    GatewayIntentBits.GuildPresences,
-    GatewayIntentBits.DirectMessages,
-
+    GatewayIntentBits.Guilds, // guild, channel and role cache; slash commands
+    GatewayIntentBits.GuildMembers, // privileged: welcome flow (member add / role update)
+    GatewayIntentBits.DirectMessages, // DM message events (text of DMs needs no MessageContent)
   ],
   'partials': [Partials.Channel]
 });

@@ -41,3 +41,4 @@ Release: push to `main` → GitHub Actions tests, Trivy-scans and pushes `falkku
 | Traps ("when X → check Y") | `docs/runtime-traps.md` |
 | Library choices ("for X use Y") | `docs/stack.md` |
 | Decisions | `docs/DECISIONS.md` |
+| Discord intents / permissions | `docs/discord-access.md` |

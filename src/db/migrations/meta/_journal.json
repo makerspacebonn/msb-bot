@@ -43,6 +43,13 @@
       "when": 1777917371005,
       "tag": "0005_chubby_tag",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795991794420,
+      "tag": "0006_confused_forgotten_one",
+      "breakpoints": true
     }
   ]
 }
