@@ -15,7 +15,6 @@
     "discord.js": "^14.28.1",
     "dotenv": "^16.6.1",
     "drizzle-orm": "^0.45.4",
-    "jszip": "^3.10.1",
     "mqtt": "^5.13.3",
     "node-ical": "^0.20.1",
     "node-schedule": "^2.1.1",

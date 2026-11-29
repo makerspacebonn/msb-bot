@@ -14,7 +14,7 @@ Last reviewed: 2026-11-12 (from `package.json`)
 | MQTT (space state) | mqtt ^5.13 | | | — |
 | calendar (trash dates) | node-ical ^0.20 | | | — |
 | scheduling | node-schedule ^2.1 | | | — |
-| PDF / zip (conversation export) | pdfkit ^0.17, jszip ^3.10 | | | — |
+| PDF (member code sheets) | pdfkit ^0.17 | | jszip dropped with the conversation export (#26) | 2026-11 |
 | env | dotenv ^16.6 | | | — |
 | container | multi-stage `oven/bun:1.4.4-alpine`, production deps, non-root | | | 2026-11 |
 | CI / registry | GitHub Actions → Trivy → Docker Hub `falkkuehnel/msb-bot` | GHCR | D3 in `docs/DECISIONS.md` | 2026-11 |

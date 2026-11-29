@@ -29,7 +29,7 @@ Release: push to `main` → GitHub Actions tests, Trivy-scans and pushes `falkku
 - `src/index.js`: entry; builds client, services and `DiscordHandler`, calls `start()`, exits 1 on invalid config.
 - `src/DiscordHandler/`: framework. `ActionLoader.ts` loads `.ts` handlers from `src/handlers/`; `define.ts` typed helpers; `DiscordHandler.ts` dispatch with per-handler error isolation.
 - `src/Services/registry.ts`: augmentable `Services` / `Config` registries and `registerConfigSlice`.
-- `src/handlers/<feature>/`: one feature per folder (trashInfos, spaceState, memberCode, welcome*, conversationsExport, image).
+- `src/handlers/<feature>/`: one feature per folder (trashInfos, spaceState, memberCode, welcome*).
 - `src/db/`: Drizzle schema + migrations (schema `makerspace_bot`).
 - `src/commands/`, `src/events/`: legacy, not loaded (`BACKLOG.md` #11).
 - `tests/`: bun tests; `tests/testData/` holds handler fixtures for the loader.
