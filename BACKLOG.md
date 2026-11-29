@@ -192,11 +192,13 @@ From the MakerSpace's privacy check (`msb-research/datenschutz/discord.md`, sect
 - **Problem:** a DM `!image` saves the attached pictures to `uploads/<discordUserId>.*` for ever, with no purpose and no way to delete them. Photos of members now live in Vereinsruhe (Falk, 2026-11-29).
 - **Desired:** the command no longer exists; photos already stored on the production server are deleted.
 - **AC:** a DM `!image` with a picture does nothing and stores nothing; the production `uploads/` folder is empty, confirmed by whoever runs the server.
+- Code removed in `d1f82dc` (2026-11-29). Still open: emptying the production `uploads/` folder.
 
-### [ ] 26. The conversation export is out of service
+### [x] 26. The conversation export is out of service — DONE in `3191b87`
 - **Problem:** `/export-conversations` copies every readable message of up to 30 days, with full text, as a ZIP to the requester's device. It was an experiment for automatic posts about what happened in the space (Falk, 2026-11-29); it has no stated purpose, and Discord's Developer Policy forbids mining messages.
 - **Desired:** the command is gone. If automatic summaries come back, they are a new item with a stated purpose, chosen channels and nothing stored.
 - **AC:** `/export-conversations` no longer appears in Discord; no code path reads message history in bulk.
+- Removed the handler, its `conversationsExport` config slice, its tests and `jszip`. A leftover config key is stripped at startup, not rejected.
 
 ### [ ] 27. The bot asks Discord only for what it uses
 - **Problem:** the bot requests the privileged Presence intent but only writes presence changes to a trace log; Message Content was needed only for the export; a `users` table (name, age, email) is defined but never used.
