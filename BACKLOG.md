@@ -186,7 +186,7 @@ Gaps against the TypeScript/Bun starter checklist in `ai-development-skill/docs/
 
 ## Privacy (added 2026-11-29)
 
-From the MakerSpace's privacy check (`msb-datenschutz/discord.md`, sections 5 and 6.2). The privacy notice can only promise what these items deliver. Intent only.
+From the MakerSpace's privacy check (`msb-datenschutz/dienste/discord.md`, sections 5 and 6.2). The privacy notice can only promise what these items deliver. Intent only.
 
 ### [x] 25. `!image` is gone, and so are the photos it kept — DONE in `d1f82dc`
 - **Problem:** a DM `!image` saves the attached pictures to `uploads/<discordUserId>.*` for ever, with no purpose and no way to delete them. Photos of members now live in Vereinsruhe (Falk, 2026-11-29).
