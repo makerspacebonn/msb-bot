@@ -26,18 +26,25 @@ const config = require('../msb.config.json')
 // start client
 
 
+// Runs on every start, so a new image brings its own schema changes.
+// Already applied migrations are skipped (tracked in makerspace_bot.migrations).
 async function migrateDB() {
-  logger.info("migrating")
-  const db = await drizzle(process.env.DATABASE_URL, {schema})
-  await migrate(db, {
-    migrationsFolder: __dirname + "/db/migrations/",
-    migrationsTable: "migrations",
-    migrationsSchema: "makerspace_bot"
-  });
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is not set")
+  }
+  logger.info("migrating database")
+  const db = drizzle(process.env.DATABASE_URL, {schema})
+  try {
+    await migrate(db, {
+      migrationsFolder: __dirname + "/db/migrations/",
+      migrationsTable: "migrations",
+      migrationsSchema: "makerspace_bot"
+    });
+  } finally {
+    await db.$client.end()
+  }
   logger.info("migration done")
 }
-
-
 
 const logger = pino({
   level: process.env.LOG_LEVEL ?? (process.env.NODE_ENV === 'production' ? 'info' : 'trace'),
@@ -51,9 +58,11 @@ const logger = pino({
 
 
 try {
-  //await migrateDB();
+  await migrateDB();
 } catch (e) {
-  console.log(e)
+  // Do not connect to Discord with a schema the code does not expect.
+  logger.fatal({ err: e }, "database migration failed")
+  process.exit(1)
 }
 
 // Create a new client instance

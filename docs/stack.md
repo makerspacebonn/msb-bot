@@ -17,5 +17,5 @@ Last reviewed: 2026-11-12 (from `package.json`)
 | PDF (member code sheets) | pdfkit ^0.17 | | jszip dropped with the conversation export (#26) | 2026-11 |
 | env | dotenv ^16.6 | | | — |
 | container | multi-stage `oven/bun:1.4.4-alpine`, production deps, non-root | | | 2026-11 |
-| CI / registry | GitHub Actions → Trivy → Docker Hub `falkkuehnel/msb-bot` | GHCR | D3 in `docs/DECISIONS.md` | 2026-11 |
+| CI / registry | GitHub Actions → Trivy → GHCR `ghcr.io/makerspacebonn/msb-bot` | Docker Hub | D-002 in `docs/DECISIONS.md` | 2026-11 |
 | lint | ESLint 9 (config not migrated; not working) | | `BACKLOG.md` #17 | — |
