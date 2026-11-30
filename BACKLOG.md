@@ -188,11 +188,11 @@ Gaps against the TypeScript/Bun starter checklist in `ai-development-skill/docs/
 
 From the MakerSpace's privacy check (`msb-datenschutz/discord.md`, sections 5 and 6.2). The privacy notice can only promise what these items deliver. Intent only.
 
-### [ ] 25. `!image` is gone, and so are the photos it kept
+### [x] 25. `!image` is gone, and so are the photos it kept — DONE in `d1f82dc`
 - **Problem:** a DM `!image` saves the attached pictures to `uploads/<discordUserId>.*` for ever, with no purpose and no way to delete them. Photos of members now live in Vereinsruhe (Falk, 2026-11-29).
 - **Desired:** the command no longer exists; photos already stored on the production server are deleted.
 - **AC:** a DM `!image` with a picture does nothing and stores nothing; the production `uploads/` folder is empty, confirmed by whoever runs the server.
-- Code removed in `d1f82dc` (2026-11-29). Still open: emptying the production `uploads/` folder.
+- Command removed. Production never had an `uploads/` folder because `!image` was never used live, so there were no photos to delete (Falk, 2026-11-30).
 
 ### [x] 26. The conversation export is out of service — DONE in `3191b87`
 - **Problem:** `/export-conversations` copies every readable message of up to 30 days, with full text, as a ZIP to the requester's device. It was an experiment for automatic posts about what happened in the space (Falk, 2026-11-29); it has no stated purpose, and Discord's Developer Policy forbids mining messages.
@@ -200,10 +200,11 @@ From the MakerSpace's privacy check (`msb-datenschutz/discord.md`, sections 5 an
 - **AC:** `/export-conversations` no longer appears in Discord; no code path reads message history in bulk.
 - Removed the handler, its `conversationsExport` config slice, its tests and `jszip`. A leftover config key is stripped at startup, not rejected.
 
-### [ ] 27. The bot asks Discord only for what it uses
+### [x] 27. The bot asks Discord only for what it uses — DONE in `5c199b8`
 - **Problem:** the bot requests the privileged Presence intent but only writes presence changes to a trace log; Message Content was needed only for the export; a `users` table (name, age, email) is defined but never used.
 - **Desired:** only the intents and permissions the remaining features need, and no unused personal-data table.
 - **AC:** the bot runs without Presence (and without Message Content once #26 is done) in the Developer Portal and in code; the `users` table is dropped by a migration; every feature still works.
+- Intents are now Guilds, GuildMembers and DirectMessages. Migration 0006 dropped `users` in production on 2026-11-30, and the container now migrates on every start (`9fdf8b4`). Each intent and permission is explained in `docs/discord-access.md`.
 
 ### [ ] 28. A member's Discord ID is forgotten when the membership ends
 - **Problem:** `membercodes` keeps who redeemed a code and when, for ever, even after the person loses the member role or leaves.
