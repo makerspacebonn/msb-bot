@@ -271,7 +271,12 @@ Reviewers: self + `QualityDev` agent on 2026-05-04. Items 1, 4, 5, 6, 7, 8 were 
 
 ## Trash reminders (added 2026-12-01)
 
-### [ ] 27. The black bin (Restmüll) still gets a "put it out" button
+### [ ] 33. The black bin (Restmüll) still gets a "put it out" button
 - **Problem:** the MakerSpace doesn't put out the black bin. Restmüll is listed as a type that needs no confirmation, yet before a Restmüll pickup the bot still posts the "Hast du den Müll rausgestellt?" request with a button for it (Falk, 2026-12-01; from an Obsidian todo of 2025-09-23 "Schwarzen Müll ausblenden").
 - **Desired:** announcing the pickup dates is fine, but nobody is asked to confirm the black bin.
 - **AC:** on the day before a Restmüll-only pickup the date is announced and no button appears; on a day with Restmüll plus another bin the button appears and names only the other bin; the symptom is reproduced before the fix and gone after.
+
+### [ ] 34. The bot warns before it runs out of trash dates
+- **Problem:** the bot only knows the pickup dates it was given. When the last one has passed it silently stops reminding, and nobody notices until a bin is missed. Nobody remembers how to give it new dates either (Falk, 2026-12-01, voice note).
+- **Desired:** well before the last known date, the bot says in the channel that its dates are running out and explains how to give it new ones.
+- **AC:** about 4 weeks before the last known pickup date the bot posts one message naming that date and the steps to load new dates; it does not repeat the message every day; once new dates are loaded, no warning appears until they run low again. Size: S.
