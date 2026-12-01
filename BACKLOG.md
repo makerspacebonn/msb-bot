@@ -266,3 +266,12 @@ Done so far: #1, #2, #4, #6, #9, #10, #13, #15. Plus the projects feature remova
 ## Source
 
 Reviewers: self + `QualityDev` agent on 2026-05-04. Items 1, 4, 5, 6, 7, 8 were independently flagged by both. Item 2 was a self-finding. Item 14 was added after the typed-handler work surfaced the prod-config bypass. Item 15 was added when the `decorate`-superseding work made #6/#9/#10/#13 mechanical-deletions rather than substantive design choices.
+
+---
+
+## Trash reminders (added 2026-12-01)
+
+### [ ] 27. The black bin (Restmüll) still gets a "put it out" button
+- **Problem:** the MakerSpace doesn't put out the black bin. Restmüll is listed as a type that needs no confirmation, yet before a Restmüll pickup the bot still posts the "Hast du den Müll rausgestellt?" request with a button for it (Falk, 2026-12-01; from an Obsidian todo of 2025-09-23 "Schwarzen Müll ausblenden").
+- **Desired:** announcing the pickup dates is fine, but nobody is asked to confirm the black bin.
+- **AC:** on the day before a Restmüll-only pickup the date is announced and no button appears; on a day with Restmüll plus another bin the button appears and names only the other bin; the symptom is reproduced before the fix and gone after.
