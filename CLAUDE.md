@@ -15,14 +15,14 @@ bun run db:migrate     # apply migrations (needs DATABASE_URL)
 Release: push to `main` → GitHub Actions tests, Trivy-scans and pushes `ghcr.io/makerspacebonn/msb-bot:{latest,sha}` to GHCR (`.github/workflows/deploy.yaml`). The container runs pending DB migrations on every start (`src/index.js`) and exits 1 if they fail.
 
 ## Gate
-- Fast check (after every change): none working yet (ESLint and tsc are not green; see `BACKLOG.md` #17, #18).
-- Full gate (before "done" / commit): `bun test`
+- Fast check (after every change): none working yet (ESLint and tsc are not green; see `docs/BACKLOG.md` S7.1, S7.2).
+- Full gate (before "done" / commit): `bun test` and `scripts/backlog-summary.sh --check`
 - Evidence: runner summary line `N pass / 0 fail`.
 
 ## Rules
 - Bun only: `bun test`, never `bunx jest` or `npm test` (see `docs/runtime-traps.md`).
 - Keep `.github/workflows/deploy.yaml` intact: it is the playbook's reference pipeline (SHA-pinned actions, Trivy gate, SBOM). Registry is GHCR (D-002 in `docs/DECISIONS.md`).
-- New handlers use `defineEventHandler` / `defineCommandHandler` with explicit `needs`, and destructure ctx in `execute` (`src/handlers/spaceState/SpaceStateInfo.ts`). Legacy class handlers are being migrated (`BACKLOG.md` #3).
+- New handlers use `defineEventHandler` / `defineCommandHandler` with explicit `needs`, and destructure ctx in `execute` (`src/handlers/spaceState/SpaceStateInfo.ts`). Legacy class handlers are being migrated (`docs/BACKLOG.md` S6.1).
 - Config a handler reads is declared via `registerConfigSlice` (zod) so `start()` validates it before connecting.
 
 ## Architecture
@@ -31,13 +31,13 @@ Release: push to `main` → GitHub Actions tests, Trivy-scans and pushes `ghcr.i
 - `src/Services/registry.ts`: augmentable `Services` / `Config` registries and `registerConfigSlice`.
 - `src/handlers/<feature>/`: one feature per folder (trashInfos, spaceState, memberCode, welcome*).
 - `src/db/`: Drizzle schema + migrations (schema `makerspace_bot`).
-- `src/commands/`, `src/events/`: legacy, not loaded (`BACKLOG.md` #11).
+- `src/commands/`, `src/events/`: legacy, not loaded (`docs/BACKLOG.md` S6.5).
 - `tests/`: bun tests; `tests/testData/` holds handler fixtures for the loader.
 
 ## Docs (read before touching the area)
 | Topic | File |
 |---|---|
-| Backlog / upcoming features | `BACKLOG.md` |
+| Backlog / ideas (summary: `docs/BACKLOG-SUMMARY.md`) | `docs/BACKLOG.md`, `docs/IDEAS.md` |
 | Traps ("when X → check Y") | `docs/runtime-traps.md` |
 | Library choices ("for X use Y") | `docs/stack.md` |
 | Decisions | `docs/DECISIONS.md` |

@@ -18,4 +18,4 @@ Last reviewed: 2026-12-15 (dependency audit)
 | env | Bun built-in `.env` loading | dotenv | Bun loads `.env` itself; dotenv was never imported | 2026-12 |
 | container | multi-stage `oven/bun:1.4.4-alpine`, production deps, non-root | | | 2026-11 |
 | CI / registry | GitHub Actions → Trivy → GHCR `ghcr.io/makerspacebonn/msb-bot` | Docker Hub | D-002 in `docs/DECISIONS.md` | 2026-11 |
-| lint | ESLint 9 (config not migrated; not working) | | `BACKLOG.md` #17 | — |
+| lint | ESLint 9 (config not migrated; not working) | | `docs/BACKLOG.md` S7.1 | — |
