@@ -42,3 +42,4 @@ Release: push to `main` → GitHub Actions tests, Trivy-scans and pushes `ghcr.i
 | Library choices ("for X use Y") | `docs/stack.md` |
 | Decisions | `docs/DECISIONS.md` |
 | Discord intents / permissions | `docs/discord-access.md` |
+| Trash dates (source, yearly renewal) | `docs/trash-dates.md` |
