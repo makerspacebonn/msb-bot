@@ -2,7 +2,7 @@
 
 Generated from [BACKLOG.md](BACKLOG.md) by `scripts/backlog-summary.sh`; don't edit by hand.
 
-**25 open · 0 done** · 🟡 2 · ⏳ 23
+**24 open · 0 done** · 🟡 2 · ⏳ 22
 
 ## E1 — Member codes (0/3 done)
 
@@ -33,13 +33,12 @@ Generated from [BACKLOG.md](BACKLOG.md) by `scripts/backlog-summary.sh`; don't e
 - ⏳ S5.1 — Clean shutdown in the container (S) (ex #22)
 - ⏳ S5.2 — Missing env vars stop the bot with a clear message (S) (ex #12)
 
-## E6 — Handler framework (0/5 done)
+## E6 — Handler framework (0/4 done)
 
 - 🟡 S6.1 — Migrate legacy handlers to the typed-ctx pattern (L) (ex #3)
 - ⏳ S6.2 — Duplicate handlers are rejected instead of silently doubling (S) (ex #5)
 - ⏳ S6.3 — A handler that fails to construct is reported (S) (ex #8)
 - ⏳ S6.4 — Test the `run` and command `execute` dispatch paths (S) (ex #7)
-- ⏳ S6.5 — Decide on the stray legacy and WIP files (S) (ex #11)
 
 ## E7 — Tooling and quality gate (0/6 done)
 

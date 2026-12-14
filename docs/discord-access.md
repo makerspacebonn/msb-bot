@@ -8,7 +8,7 @@ Checked 2026-11-29 against the code (BACKLOG #27, discord.js 14.28). Update this
 |---|---|---|
 | `Guilds` | no | guild, channel and role cache; slash command and button interactions |
 | `GuildMembers` | **yes** | `GuildMemberAdd` (welcome DM + greeting, `welcomeUsers/`) and `GuildMemberUpdate` (member-role greeting, `welcomeMember/`) |
-| `DirectMessages` | no | DM message events. No tracked handler uses them since `!image` was removed (#25), but the WIP `askForInfos.ts` (`!name` in DMs) does. Drop it if that WIP is dropped. |
+| `DirectMessages` | no | DM message events. No handler reads DMs since `!image` (#25) and the WIP `askForInfos.ts` (deleted 2026-12-15) are gone. Kept on purpose (Falk, 2026-12-15): the welcome flow sends DMs. Sending a DM does not need this intent; it only delivers incoming DM events. |
 
 Dropped in #27:
 - `GuildPresences` (privileged): its only handler wrote a trace log.

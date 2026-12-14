@@ -138,11 +138,6 @@ Only the event `execute` path is tested end to end. Makes S6.1 safer.
 
 **AC:** tests cover a command with only `execute` and a legacy event handler with only `run`.
 
-### ⏳ S6.5 — Decide on the stray legacy and WIP files (S) (ex #11)
-`src/commands/keyCodeCommand.js` is never loaded. The untracked WIP `src/handlers/askForInfos.ts` is loaded by `bun run dev` because it sits in the handler folder.
-
-**AC:** each file is either ported and tracked, or deleted; nothing untracked is loaded at dev start.
-
 ---
 
 ## E7 — Tooling and quality gate
@@ -184,6 +179,7 @@ Only `dev` exists, and scratch files (`src/example.ts`, `src/generictest.ts`, `s
 ## Done (summaries; full text in docs/backlog-archive/)
 - ✅ S3.1 — The black bin gets no "put it out" button (2026-12-15) → [archive](backlog-archive/E3-trash-reminders.md)
 - ✅ S3.4 — Trash messages come at fixed times, once (2026-12-15) → [archive](backlog-archive/E3-trash-reminders.md)
+- ✅ S6.5 — Stray legacy and WIP files deleted (2026-12-15) → [archive](backlog-archive/E6-handler-framework.md)
 - ✅ ex #1 — Optional logger no longer crashes (2026-05) → [archive](backlog-archive/E0-2026-framework-and-privacy.md)
 - ✅ ex #2 — Services map typed and initialised correctly (2026-05) → [archive](backlog-archive/E0-2026-framework-and-privacy.md)
 - ✅ ex #4 — `refreshCommands` safe on older runtimes; `guildId` validated (2026-05) → [archive](backlog-archive/E0-2026-framework-and-privacy.md)

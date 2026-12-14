@@ -31,7 +31,7 @@ Release: push to `main` → GitHub Actions tests, Trivy-scans and pushes `ghcr.i
 - `src/Services/registry.ts`: augmentable `Services` / `Config` registries and `registerConfigSlice`.
 - `src/handlers/<feature>/`: one feature per folder (trashInfos, spaceState, memberCode, welcome*).
 - `src/db/`: Drizzle schema + migrations (schema `makerspace_bot`).
-- `src/commands/`, `src/events/`: legacy, not loaded (`docs/BACKLOG.md` S6.5).
+- `src/commands/`, `src/events/`: legacy, not loaded.
 - `tests/`: bun tests; `tests/testData/` holds handler fixtures for the loader.
 
 ## Docs (read before touching the area)
