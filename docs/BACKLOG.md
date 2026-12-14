@@ -64,11 +64,6 @@ The space-state handler opens and owns its MQTT connection and reads the env var
 ## E3 — Trash reminders
 The space puts the right bins out on time and nobody is pestered about bins it doesn't use.
 
-### ⏳ S3.1 — The black bin (Restmüll) gets no "put it out" button (S) (ex #33)
-The MakerSpace doesn't put out the black bin, yet before a Restmüll pickup the bot still asks "Hast du den Müll rausgestellt?" with a button for it (Falk, 2026-12-01).
-
-**AC:** on the day before a Restmüll-only pickup the date is announced and no button appears; on a day with Restmüll plus another bin the button names only the other bin; the symptom is reproduced before the fix and gone after.
-
 ### ⏳ S3.2 — The bot warns before it runs out of trash dates (S) (ex #34)
 When the last known pickup date has passed, the bot silently stops reminding, and nobody remembers how to give it new dates (Falk, 2026-12-01).
 
@@ -187,6 +182,8 @@ Only `dev` exists, and scratch files (`src/example.ts`, `src/generictest.ts`, `s
 ---
 
 ## Done (summaries; full text in docs/backlog-archive/)
+- ✅ S3.1 — The black bin gets no "put it out" button (2026-12-15) → [archive](backlog-archive/E3-trash-reminders.md)
+- ✅ S3.4 — Trash messages come at fixed times, once (2026-12-15) → [archive](backlog-archive/E3-trash-reminders.md)
 - ✅ ex #1 — Optional logger no longer crashes (2026-05) → [archive](backlog-archive/E0-2026-framework-and-privacy.md)
 - ✅ ex #2 — Services map typed and initialised correctly (2026-05) → [archive](backlog-archive/E0-2026-framework-and-privacy.md)
 - ✅ ex #4 — `refreshCommands` safe on older runtimes; `guildId` validated (2026-05) → [archive](backlog-archive/E0-2026-framework-and-privacy.md)

@@ -1,7 +1,19 @@
 import { scheduleJob } from "node-schedule";
 import {ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, Interaction, Message, MessageFlags} from "discord.js";
 import {TrashDate, TrashService} from "./TrashService";
+import {announcementText, berlinDate, isPostingTime, planTrashMessages, reminderText, TrashScheduleConfig} from "./trashSchedule";
 import {BaseLogger, Logger} from "pino";
+
+// Production trash settings, used when the bot is not the test bot (S3.3 moves them into the config file).
+export const MSB_TRASH_CONFIG = {
+    channelId: '600337356712575007', // #allgemein
+    guildId: '600336147142410254',
+    jobSchedule: "*/10 * * * *", // alle 10 minuten
+    reminderLimit: 10,
+    skipConfirmationTypes: ['Restabfallbehälter', 'Weihnachtsbäume'], // the space puts neither out; names as parsed from the calendar
+    bulkyWasteTypes: ['Sperrmüll'],
+    firstPostHour: 9,
+}
 
 export class TrashDiscordService {
     client: Client
@@ -37,14 +49,7 @@ export class TrashDiscordService {
         this.trashService = trashService
         this.logger = logger.child({}, {msgPrefix: `[${this.constructor.name}] `})
         this.responses
-        var msb = {
-            channelId: '600337356712575007', // #allgemein
-            guildId: '600336147142410254',
-            jobSchedule: "*/10 * * * *", // alle 10 minuten
-            messageLimit: 30,
-            reminderLimit: 10,
-            skipConfirmationTypes: ['Restmülltonne']
-        }
+        const msb = MSB_TRASH_CONFIG
         const config = require('../../msb.config.json');
         if (this.client?.user?.id == '1319391085641994280') {
             this.conf = config.trashInfo
@@ -60,47 +65,58 @@ export class TrashDiscordService {
     }
 
 
-    async informAboutTrash() {
-        this.logger.debug('trash task %o', new Date())
-        var trashDates = await this.trashService.getNextTrashDates();
-        if (
-            trashDates &&
-            await this.thereHasBeenNoInfoInTheLastDayOrNumberOfMessages()
-        ) {
-            this.sendTrashInfo(trashDates)
-        }
-        await this.askForAction(trashDates)
-        if (this.actionRequest) {
-            this.logger.debug("%o, %s, %s",
-                new Date(this.actionRequest.createdTimestamp).getDate() != new Date().getDate(),
-                new Date(this.actionRequest.createdTimestamp).getDate(),
-                new Date().getDate()
-            )
-        }
-        if (this.actionRequest != null && new Date(this.actionRequest.createdTimestamp).getDate() != new Date().getDate()) {
-            this.logger.debug("removing old request")
-            if (this.actionRequest.components.length > 0) {
-                this.actionRequest.edit({
-                    content: this.actionRequest.content + "\nhat sich wohl niemand gekümmert :(",
-                    components: []
-                })
-            }
-            this.actionDone = false
-            this.actionRequest = null
+    async informAboutTrash(now: Date = new Date()) {
+        this.logger.debug('trash task %o', now)
+        this.closeYesterdaysRequest(now)
+        if (!isPostingTime(now, this.conf.firstPostHour ?? MSB_TRASH_CONFIG.firstPostHour)) return
+
+        const plan = planTrashMessages(await this.trashService.getNextTrashDates(), now, this.scheduleConfig())
+        if (plan.announce.length > 0) await this.postOnce(announcementText(plan.announce, now), now)
+        if (plan.remindWithoutButton.length > 0) await this.postOnce(reminderText(plan.remindWithoutButton), now)
+        await this.askForAction(plan.askToConfirm)
+    }
+
+    private scheduleConfig(): TrashScheduleConfig {
+        return {
+            skipConfirmationTypes: this.conf.skipConfirmationTypes ?? MSB_TRASH_CONFIG.skipConfirmationTypes,
+            bulkyWasteTypes: this.conf.bulkyWasteTypes ?? MSB_TRASH_CONFIG.bulkyWasteTypes,
         }
     }
 
-    static filterTypesNeedingConfirmation(
-        trashDates: TrashDate[],
-        skipTypes: string[],
-    ): TrashDate[] {
-        return trashDates.filter(td => !skipTypes.includes(td.type))
+    // The button request belongs to one day; the next day it is closed.
+    private closeYesterdaysRequest(now: Date) {
+        if (this.actionRequest == null) return
+        if (berlinDate(new Date(this.actionRequest.createdTimestamp)) === berlinDate(now)) return
+        this.logger.debug("removing old request")
+        if (this.actionRequest.components.length > 0) {
+            this.actionRequest.edit({
+                content: this.actionRequest.content + "\nhat sich wohl niemand gekümmert :(",
+                components: []
+            })
+        }
+        this.actionDone = false
+        this.actionRequest = null
     }
 
-    private async askForAction(trashDates: TrashDate[]) {
-        const trashTomorrow = trashDates.filter(trashDate => trashDate.daysUntil(new Date()) == 1)
-        const skipTypes: string[] = this.conf.skipConfirmationTypes ?? []
-        const needsConfirmation = TrashDiscordService.filterTypesNeedingConfirmation(trashTomorrow, skipTypes)
+    // Posts a message unless the bot already posted the same text today
+    // (in memory, or found in the channel after a restart).
+    private postedToday = {day: '', contents: new Set<string>()}
+
+    private async postOnce(content: string, now: Date) {
+        const today = berlinDate(now)
+        if (this.postedToday.day !== today) this.postedToday = {day: today, contents: new Set()}
+        if (this.postedToday.contents.has(content)) return
+        const recent = await this.channel.messages.fetch({ limit: 50 })
+        const alreadyThere = Array.from(recent.values()).some((message: Message) =>
+            message.author.id === this.guild.members.me.id &&
+            message.content === content &&
+            berlinDate(new Date(message.createdTimestamp)) === berlinDate(now)
+        )
+        if (!alreadyThere) await this.channel.send(content)
+        this.postedToday.contents.add(content)
+    }
+
+    private async askForAction(needsConfirmation: TrashDate[]) {
         if (needsConfirmation.length > 0 && !this.actionDone) {
             const trashTypes = needsConfirmation.map(t => t.type).join(', ')
             this.logger.debug("Today needs to be done something")
@@ -158,34 +174,6 @@ export class TrashDiscordService {
             content: `**Hast du den Müll rausgestellt?** Denn morgen kommt die Müllabfuhr! ${trashTypes}`,
             components: [actionRow]
         });
-    }
-
-
-    sendTrashInfo (trashDates: TrashDate[]) {
-        this.logger.debug('Send trash info')
-        trashDates.forEach(trashDate => {
-            if (trashDate.daysUntil(new Date()) > 3) return
-            this.channel.send(`[Müll] Die Abfuhr von **${trashDate.type}** ist am **${trashDate.timeString()}** in ${trashDate.daysUntil(new Date())} Tagen!`)
-        })
-    }
-
-    async thereHasBeenNoInfoInTheLastDayOrNumberOfMessages () {
-        if (!this.channel) {
-            console.log('no channel')
-            return
-        }
-        let found = false
-        let messages = await this.channel.messages.fetch({ limit: this.conf.messageLimit })
-        messages.forEach(message => {
-            if (message.author.id === this.guild.members.me.id && message.content.includes('[Müll]')) {
-                var yesterday = new Date(Date.now() - 86400000);
-                if (new Date(message.createdTimestamp) > yesterday) {
-                    found = true
-                }
-            }
-        })
-
-        return !found
     }
 
 

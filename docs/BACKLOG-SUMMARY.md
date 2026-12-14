@@ -2,7 +2,7 @@
 
 Generated from [BACKLOG.md](BACKLOG.md) by `scripts/backlog-summary.sh`; don't edit by hand.
 
-**26 open · 0 done** · 🟡 2 · ⏳ 24
+**25 open · 0 done** · 🟡 2 · ⏳ 23
 
 ## E1 — Member codes (0/3 done)
 
@@ -17,9 +17,8 @@ Generated from [BACKLOG.md](BACKLOG.md) by `scripts/backlog-summary.sh`; don't e
 - ⏳ S2.3 — The space state arrives over an encrypted connection (S) (ex #30)
 - ⏳ S2.4 — MQTT is a shared service instead of being built inside the handler (M) (ex #16)
 
-## E3 — Trash reminders (0/3 done)
+## E3 — Trash reminders (0/2 done)
 
-- ⏳ S3.1 — The black bin (Restmüll) gets no "put it out" button (S) (ex #33)
 - ⏳ S3.2 — The bot warns before it runs out of trash dates (S) (ex #34)
 - ⏳ S3.3 — Production trash settings come from the config file (S) (ex #14)
 
