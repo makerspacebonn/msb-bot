@@ -44,6 +44,8 @@ export function defineEventHandler<
     args: DiscordEventMap[E],
     ctx: ExecuteCtx<K>,
   ) => void | Promise<void>;
+  // Optional: close what the handler opened when the bot stops (Shutdownable).
+  shutdown?: () => unknown | Promise<unknown>;
 }) {
   // Returned as a class so the existing ActionLoader (which does
   // `new exportedItem()` on every export) instantiates it correctly.
@@ -51,6 +53,7 @@ export function defineEventHandler<
     eventType = spec.eventType;
     requiredServices = spec.needs;
     execute = spec.execute;
+    shutdown = spec.shutdown;
     getName(): string {
       return spec.name;
     }

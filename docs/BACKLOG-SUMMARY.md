@@ -2,7 +2,7 @@
 
 Generated from [BACKLOG.md](BACKLOG.md) by `scripts/backlog-summary.sh`; don't edit by hand.
 
-**22 open · 0 done** · 🟡 2 · ⏳ 20
+**21 open · 0 done** · 🟡 2 · ⏳ 19
 
 ## E1 — Member codes (0/1 done)
 
@@ -26,9 +26,8 @@ Generated from [BACKLOG.md](BACKLOG.md) by `scripts/backlog-summary.sh`; don't e
 - ⏳ S4.2 — Logs keep no names for long (S) (ex #32)
 - ⏳ S4.3 — The bot runs on the Verein's own server (L) (ex #31)
 
-## E5 — Operations (0/2 done)
+## E5 — Operations (0/1 done)
 
-- ⏳ S5.1 — Clean shutdown in the container (S) (ex #22)
 - ⏳ S5.2 — Missing env vars stop the bot with a clear message (S) (ex #12)
 
 ## E6 — Handler framework (0/4 done)

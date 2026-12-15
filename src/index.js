@@ -10,6 +10,7 @@ import pino from 'pino'
 import { createDb } from './db/client';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { TrashDiscordService } from './Services/trashDiscordService'
+import { installProcessHandlers, ProcessShutdown } from './Services/shutdown'
 
 import { SpaceStateService } from './handlers/spaceState/services/spaceStateService'
 
@@ -101,6 +102,10 @@ discordHandler.addService('logger', logger)
 discordHandler.addService('spaceStateService', new SpaceStateService())
 discordHandler.addService('db', createDb(process.env.DATABASE_URL))
 
+// SIGTERM (docker stop) and SIGINT shut down every Shutdownable service and handler (S5.1).
+const shutdown = new ProcessShutdown(logger, () => discordHandler.shutdown())
+installProcessHandlers(process, shutdown, logger)
+
 try {
   discordHandler.start()
 } catch {
@@ -125,16 +130,8 @@ client.on(Events.ClientReady, () => {
   logger.info(`Logged in as ${client.user.tag}!`);
 });
 
-client.login(process.env.DISCORD_BOT_TOKEN);
-
-let callAmount = 0;
-process.on('SIGINT', function() {
-  if(callAmount < 1) {
-    logger.info(`✅ The server has been stopped, This shutdown was initiated by CTRL+C.'`);
-    setTimeout(() => process.exit(0), 1000);
-  } else {
-    logger.info(`trying to stop for ${callAmount} times`)
-  }
-  callAmount++;
-  client.destroy();
+client.login(process.env.DISCORD_BOT_TOKEN).catch(err => {
+  // Without Discord the bot can do nothing: stop with an error, so a restart policy notices.
+  logger.fatal({ err }, 'discord login failed')
+  void shutdown.run('discord login failed', 1)
 });

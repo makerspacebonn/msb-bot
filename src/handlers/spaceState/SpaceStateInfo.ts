@@ -30,6 +30,7 @@ export default defineEventHandler({
   name: "spacestate handler",
   eventType: Events.ClientReady,
   needs: ["client", "logger", "config"],
+  shutdown: () => processor?.close(),
   execute([], { client, logger, config }) {
     logger.debug("spaceStateInfo execute called");
     if (processor) return;
@@ -126,6 +127,10 @@ class SpaceStateInfoProcessor {
     mqttClient.on("reconnect", () => {
       this.logger.info("mqtt connection reconnected");
     });
+  }
+
+  close(): Promise<void> {
+    return this.mqttClient.endAsync();
   }
 
   checkChangeAbuse() {

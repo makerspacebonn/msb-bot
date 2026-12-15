@@ -90,11 +90,6 @@ The bot runs on a server Falk rents privately. That needs a data processing agre
 ## E5 — Operations
 The bot starts only when it is set up right and stops cleanly.
 
-### ⏳ S5.1 — Clean shutdown in the container (S) (ex #22)
-Only Ctrl+C is handled. `docker stop` sends SIGTERM, so MQTT and the scheduler are never closed and the container is killed after the grace period. Unhandled rejections are not trapped either (confirmed by the security audit 2026-12-15).
-
-**AC:** `docker stop` exits within the grace period with a clean-shutdown log line; an unhandled rejection is logged instead of vanishing.
-
 ### ⏳ S5.2 — Missing env vars stop the bot with a clear message (S) (ex #12)
 Token, client ID, database URL and MQTT credentials are read without a check. A missing value surfaces as a confusing error deep inside a library.
 
@@ -169,6 +164,7 @@ Only `dev` exists, and scratch files (`src/example.ts`, `src/generictest.ts`, `s
 ## Done (summaries; full text in docs/backlog-archive/)
 - ✅ S1.1 — Guessing member codes is throttled; word codes (2026-12-15) → [archive](backlog-archive/E1-member-codes.md)
 - ✅ S1.2 — Member-code commands share one database connection (2026-12-15) → [archive](backlog-archive/E1-member-codes.md)
+- ✅ S5.1 — Clean shutdown in the container (2026-12-15) → [archive](backlog-archive/E5-operations.md)
 - ✅ S3.1 — The black bin gets no "put it out" button (2026-12-15) → [archive](backlog-archive/E3-trash-reminders.md)
 - ✅ S3.4 — Trash messages come at fixed times, once (2026-12-15) → [archive](backlog-archive/E3-trash-reminders.md)
 - ✅ S6.5 — Stray legacy and WIP files deleted (2026-12-15) → [archive](backlog-archive/E6-handler-framework.md)

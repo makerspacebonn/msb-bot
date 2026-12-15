@@ -10,6 +10,7 @@ import {
   Routes,
 } from "discord.js";
 import { Events } from "discord.js";
+import { isShutdownable, Shutdownable, shutdownInOrder } from "../Services/shutdown";
 import { ActionLoader } from "./ActionLoader";
 import pino, { BaseLogger } from "pino";
 import { z } from "zod";
@@ -214,6 +215,21 @@ export class DiscordHandler {
 
   addService(name: string, service: any) {
     this.services[name] = service;
+  }
+
+  // Stops the bot's work, newest first: handlers that hold something (MQTT),
+  // then the Discord client, then every Shutdownable service in reverse order
+  // of addService, so the database closes last. Returns whether all closed.
+  async shutdown(stepTimeoutMs?: number): Promise<boolean> {
+    const handlers = [...this.events.values(), ...this.commands.values()]
+      .filter(isShutdownable)
+      .map((handler) => ({ name: `handler ${handler.getName()}`, part: handler }));
+    const discord = { name: "discord client", part: { shutdown: () => this.client.destroy() } };
+    const services = Object.entries(this.services)
+      .reverse()
+      .filter(([, service]) => isShutdownable(service))
+      .map(([name, service]) => ({ name: `service ${name}`, part: service as Shutdownable }));
+    return shutdownInOrder([...handlers, discord, ...services], this.logger, stepTimeoutMs);
   }
 
   // Verify that every loaded handler's declared `requiredServices` are

@@ -60,6 +60,11 @@ export class TrashDiscordService {
     }
 
 
+    // Shutdownable: stop the reminder job.
+    shutdown() {
+        this.job?.cancel()
+    }
+
     async informAboutTrash(now: Date = new Date()) {
         this.logger.debug('trash task %o', now)
         this.closeYesterdaysRequest(now)

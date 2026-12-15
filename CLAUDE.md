@@ -25,6 +25,7 @@ Release: push to `main` → GitHub Actions tests, Trivy-scans and pushes `ghcr.i
 - Keep `.github/workflows/deploy.yaml` intact: it is the playbook's reference pipeline (SHA-pinned actions, Trivy gate, SBOM). Registry is GHCR (D-002 in `docs/DECISIONS.md`).
 - New handlers use `defineEventHandler` / `defineCommandHandler` with explicit `needs`, and destructure ctx in `execute` (`src/handlers/spaceState/SpaceStateInfo.ts`). Legacy class handlers are being migrated (`docs/BACKLOG.md` S6.1).
 - Config a handler reads is declared via `registerConfigSlice` (zod) so `start()` validates it before connecting.
+- Anything that holds a connection, timer or job implements `Shutdownable` (`shutdown()`): services directly, event handlers via `defineEventHandler({ shutdown })`. `DiscordHandler.shutdown()` calls them on SIGTERM/SIGINT (`src/Services/shutdown.ts`).
 
 ## Architecture
 - `src/index.js`: entry; builds client, services and `DiscordHandler`, calls `start()`, exits 1 on invalid config.
