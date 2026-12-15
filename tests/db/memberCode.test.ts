@@ -1,12 +1,11 @@
 // Database tests: run with `bun run test:db` (scripts/test-db.sh), which starts a
 // throwaway Postgres and sets TEST_DATABASE_URL. Plain `bun test` skips them.
 // @ts-ignore
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import * as schema from "../../src/db/schema";
-import { MembercodeCommandHandler } from "../../src/handlers/memberCode/membercodeCommand";
-import { GenerateCodesCommandHandler } from "../../src/handlers/memberCode/generateCodesCommand";
+import type { MembercodeCommandHandler } from "../../src/handlers/memberCode/membercodeCommand";
 
 const testDb = process.env.TEST_DATABASE_URL;
 // Never touch a database that wasn't started for the tests.
@@ -52,6 +51,16 @@ describe.skipIf(!runAgainstTestDb)("member codes against the test database", () 
     const db = drizzle(testDb!, { schema });
     afterAll(() => db.$client.end());
 
+    // Imported only here: the handlers read msb.config.json (gitignored) at import time,
+    // so a plain `bun test` without it (CI) must not load them.
+    let commands: typeof import("../../src/handlers/memberCode/membercodeCommand");
+    let generateCommands: typeof import("../../src/handlers/memberCode/generateCodesCommand");
+    beforeAll(async () => {
+        commands = await import("../../src/handlers/memberCode/membercodeCommand");
+        generateCommands = await import("../../src/handlers/memberCode/generateCodesCommand");
+    });
+    const newRedeemHandler = () => new commands.MembercodeCommandHandler();
+
     const redeem = async (handler: MembercodeCommandHandler, guildId: string, userId: string, code: string) => {
         const run = fakeInteraction({ guildId, userId, code });
         await handler.run({} as any, run.interaction);
@@ -62,7 +71,7 @@ describe.skipIf(!runAgainstTestDb)("member codes against the test database", () 
         const admin = nextId();
         const run = fakeInteraction({ guildId, userId: admin, amount });
         const config = { membercodes: { allowedUsers: [admin], allowedRole: "none" } };
-        await new GenerateCodesCommandHandler().execute({ interaction: run.interaction, config, logger: { debug() {} } } as any);
+        await new generateCommands.GenerateCodesCommandHandler().execute({ interaction: run.interaction, config, logger: { debug() {} } } as any);
         return run.replies.at(-1)!.split("\n").slice(1);
     };
 
@@ -75,7 +84,7 @@ describe.skipIf(!runAgainstTestDb)("member codes against the test database", () 
     test("a code typed loosely unlocks the member role and is then used up", async () => {
         const guildId = nextId();
         const [code] = await generate(guildId, 1);
-        const handler = new MembercodeCommandHandler();
+        const handler = newRedeemHandler();
         const typed = ` ${code.toUpperCase().replaceAll("-", " ")} `;
 
         const first = await redeem(handler, guildId, nextId(), typed);
@@ -90,7 +99,7 @@ describe.skipIf(!runAgainstTestDb)("member codes against the test database", () 
     test("an old code still works, exactly as printed", async () => {
         const guildId = nextId();
         const [row] = await db.insert(schema.memberCodesTable).values({ code: `aB3x${unique}`, guildId }).returning();
-        const handler = new MembercodeCommandHandler();
+        const handler = newRedeemHandler();
 
         const wrongCase = await redeem(handler, guildId, nextId(), `${row.code.toLowerCase()}-${row.id}`);
         expect(wrongCase.reply).toContain("nicht gefunden");
@@ -102,7 +111,7 @@ describe.skipIf(!runAgainstTestDb)("member codes against the test database", () 
     test("after 5 wrong codes even a valid code is refused, and the code stays unused", async () => {
         const guildId = nextId();
         const [code] = await generate(guildId, 1);
-        const handler = new MembercodeCommandHandler();
+        const handler = newRedeemHandler();
         const guesser = nextId();
 
         for (let i = 0; i < 5; i++) {
