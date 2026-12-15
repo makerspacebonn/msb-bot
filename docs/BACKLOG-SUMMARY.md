@@ -2,18 +2,17 @@
 
 Generated from [BACKLOG.md](BACKLOG.md) by `scripts/backlog-summary.sh`; don't edit by hand.
 
-**21 open · 0 done** · 🟡 2 · ⏳ 19
+**20 open · 0 done** · 🟡 2 · ⏳ 18
 
 ## E1 — Member codes (0/1 done)
 
 - ⏳ S1.3 — A member's Discord ID is forgotten when the membership ends (M) (ex #28)
 
-## E2 — Space state (0/4 done)
+## E2 — Space state (0/3 done)
 
 - ⏳ S2.1 — `/spachtel` says when the change did not work (S)
 - ⏳ S2.2 — A broken status message does not break the bot (S)
 - ⏳ S2.3 — The space state arrives over an encrypted connection (S) (ex #30)
-- ⏳ S2.4 — MQTT is a shared service instead of being built inside the handler (M) (ex #16)
 
 ## E3 — Trash reminders (0/2 done)
 

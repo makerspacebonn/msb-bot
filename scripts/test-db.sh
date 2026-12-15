@@ -11,6 +11,7 @@ source scripts/one-at-a-time.sh
 COMPOSE=(docker compose -p msb-bot-test -f docker-compose.test.yml)
 export DATABASE_URL="postgres://msb_bot_test:msb_bot_test@127.0.0.1:55433/msb_bot_test"
 export TEST_DATABASE_URL="$DATABASE_URL"
+export TEST_MQTT_URL="mqtt://127.0.0.1:51883"
 
 cleanup() {
   if [[ -z ${KEEP_TEST_DB-} ]]; then "${COMPOSE[@]}" down --volumes >/dev/null 2>&1 || true; fi
@@ -22,7 +23,7 @@ trap cleanup EXIT
 
 step() { echo "── $1 ($((SECONDS - t0))s)"; }
 t0=$SECONDS
-step "starting test database"
+step "starting test database and MQTT broker"
 "${COMPOSE[@]}" down --volumes >/dev/null 2>&1 || true
 "${COMPOSE[@]}" up -d --wait >/dev/null 2>&1
 step "applying migrations"

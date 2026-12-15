@@ -9,6 +9,7 @@ import { createDb } from './db/client';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { TrashDiscordService } from './Services/trashDiscordService'
 import { installProcessHandlers, ProcessShutdown } from './Services/shutdown'
+import { MqttService, mqttSettingsFromEnv } from './Services/mqttService'
 
 import { SpaceStateService } from './handlers/spaceState/services/spaceStateService'
 
@@ -44,6 +45,13 @@ const logger = pino({
   }
 })
 
+
+// Checked before anything connects, so a bad setting can't leak the password (S2.3).
+const mqtt = mqttSettingsFromEnv(process.env)
+if ('problems' in mqtt) {
+  logger.fatal({ problems: mqtt.problems }, 'invalid MQTT settings')
+  process.exit(1)
+}
 
 try {
   await migrateDB();
@@ -85,6 +93,7 @@ discordHandler.addService('trashService', trashService)
 discordHandler.addService('config', config)
 discordHandler.addService('logger', logger)
 discordHandler.addService('spaceStateService', new SpaceStateService())
+discordHandler.addService('mqtt', new MqttService(mqtt.settings, logger))
 discordHandler.addService('db', createDb(process.env.DATABASE_URL))
 
 // SIGTERM (docker stop) and SIGINT shut down every Shutdownable service and handler (S5.1).

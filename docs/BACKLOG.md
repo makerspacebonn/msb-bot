@@ -43,12 +43,6 @@ The bot connects to the MQTT broker over plain `mqtt://` with username and passw
 
 **AC:** the production config uses `mqtts://`; without a configured broker URL the bot refuses to start instead of falling back; a plain connection with credentials is refused or warned about at start.
 
-### ⏳ S2.4 — MQTT is a shared service instead of being built inside the handler (M) (ex #16)
-The space-state handler opens and owns its MQTT connection and reads the env vars itself, so it can't be tested without a live broker and the next MQTT feature would copy the code. Refactor; makes S2.2 and S2.3 easier to test.
-
-**AC:** the space-state behaviour (announce change, abuse check) is covered by tests that feed fake messages, with no broker running.
-**Notes:** `SpaceStateInfoProcessor` in `src/handlers/spaceState/SpaceStateInfo.ts`; register the service like `trashService`.
-
 ---
 
 ## E3 — Trash reminders
@@ -162,6 +156,7 @@ Only `dev` exists, and scratch files (`src/example.ts`, `src/generictest.ts`, `s
 ---
 
 ## Done (summaries; full text in docs/backlog-archive/)
+- ✅ S2.4 — MQTT is a shared service (2026-12-15) → [archive](backlog-archive/E2-space-state.md)
 - ✅ S1.1 — Guessing member codes is throttled; word codes (2026-12-15) → [archive](backlog-archive/E1-member-codes.md)
 - ✅ S1.2 — Member-code commands share one database connection (2026-12-15) → [archive](backlog-archive/E1-member-codes.md)
 - ✅ S5.1 — Clean shutdown in the container (2026-12-15) → [archive](backlog-archive/E5-operations.md)

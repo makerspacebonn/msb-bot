@@ -9,7 +9,7 @@ Global rules (git, done-gate, secrets, verification, where knowledge goes) are i
 bun install            # one-time after clone
 bun run dev            # bot with --watch (needs .env + msb.config.json)
 bun test               # unit tests (tests/**/*.test.ts); DB tests in tests/db/ are skipped
-bun run test:db        # DB tests against a throwaway Postgres (Docker, port 55433, tmpfs)
+bun run test:db        # integration tests against a throwaway Postgres (55433) and Mosquitto (51883) in Docker
 bun run db:generate    # drizzle-kit: new migration from src/db/schema.ts
 bun run db:migrate     # apply migrations (needs DATABASE_URL)
 ```

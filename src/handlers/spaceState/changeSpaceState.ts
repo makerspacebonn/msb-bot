@@ -76,16 +76,11 @@ export class ChangeSpaceStateHandler implements CommandHandler {
             return
         }
 
-        await spaceStateService.changeState(state, until)
-
-        let message = `Space state changed to ${state}`
-        if (until) {
-            message += ` until ${until}`
-        }
-        message += ".";
+        const result = await spaceStateService.changeState(state, until)
+        if (result.kind !== 'changed') logger.warn({ result, state, until }, 'space state change failed')
 
         interaction.editReply({
-            content: message
+            content: SpaceStateService.replyText(result, state, until)
         })
     }
 

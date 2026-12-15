@@ -8,6 +8,9 @@ Offene Ideen:
 - Suche nach items im Space
 - Wer kann was im space?
 
+ToDos:
+- Handler detect duplicate imports through duplicate exports (like export class and the export default)
+
 Build the Docker Image
 ```bash
 # wenn man auf nem arm gerät für amd bauen will :)

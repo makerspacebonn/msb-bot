@@ -1,4 +1,4 @@
-# Throwaway Postgres for the database tests (scripts/test-db.sh).
+# Throwaway Postgres and MQTT broker for the integration tests (scripts/test-db.sh).
 # Own compose project and port, so the dev database is never touched.
 # Data lives on tmpfs: every run starts empty and is built by the migrations.
 # The credentials are test-only and not secret.
@@ -16,6 +16,18 @@ services:
       - /var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U msb_bot_test -d msb_bot_test"]
+      interval: 1s
+      retries: 30
+      timeout: 3s
+
+  mqtt-test:
+    image: eclipse-mosquitto:2.0.22@sha256:81a6193ae693942a3231cd3ac52875b02b7e3a19da671b2fb4b55cc874c5b279
+    container_name: msb-bot-test-mqtt
+    command: mosquitto -c /mosquitto-no-auth.conf
+    ports:
+      - "127.0.0.1:51883:1883"
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/version", "-C", "1", "-W", "2"]
       interval: 1s
       retries: 30
       timeout: 3s
