@@ -1,5 +1,3 @@
-import spaceStateInfo from './handlers/spaceState/SpaceStateInfo'
-
 const { Client, Events, GatewayIntentBits, Partials } = require('discord.js');
 const { join } = require('path')
 const { TrashService, icsTrashRepository, RealDateService } = require('./Services/TrashService')
@@ -15,18 +13,6 @@ import { installProcessHandlers, ProcessShutdown } from './Services/shutdown'
 import { SpaceStateService } from './handlers/spaceState/services/spaceStateService'
 
 const config = require('../msb.config.json')
-
-// check environment variables
-// check config
-// migrate DB
-// initialize services
-// - logger
-// - trashService
-// - trashDiscordService
-// - discordHandler
-// initialize client
-// start client
-
 
 // Runs on every start, so a new image brings its own schema changes.
 // Already applied migrations are skipped (tracked in makerspace_bot.migrations).
@@ -93,7 +79,6 @@ const realDateService = new RealDateService()
 const trashRepository = new icsTrashRepository(__dirname + '/muell.ics', realDateService)
 const trashService = new TrashService(trashRepository, realDateService)
 
-//discordHandler.decorate(config);
 
 discordHandler.addService('dateService', realDateService)
 discordHandler.addService('trashService', trashService)
@@ -116,17 +101,11 @@ try {
 }
 
 client.on(Events.ClientReady, () => {
-  console.log('client ready')
   logger.info('Client Ready! ---------------------');
   const trashDiscordService = new TrashDiscordService(client, trashService, logger)
   logger.debug("discord trash service registered")
   discordHandler.addService('trashDiscordService', trashDiscordService)
 
-  const guilds = client.guilds.cache.map(guild => guild);
-  for (const guildInfo of guilds) {
-    // console.log(guildInfo.id, guildInfo.name)
-    // console.log(guildInfo.members.me.permissions.serialize())
-  }
   logger.info(`Logged in as ${client.user.tag}!`);
 });
 
