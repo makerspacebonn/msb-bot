@@ -1,8 +1,6 @@
 import {
     ApplicationCommandData, AttachmentBuilder,
     ChannelType,
-    Client,
-    Interaction,
     InteractionContextType,
     MessageFlags,
     SlashCommandBuilder
@@ -74,10 +72,6 @@ export class GenerateCodesCommandHandler implements CommandHandler {
             files: [attachment]
         });
 
-    }
-
-    async run(client: Client, interaction: Interaction): Promise<void> {
-       console.log("colled the wrong listunusedcodes command handler")
     }
 
     getName(): string {

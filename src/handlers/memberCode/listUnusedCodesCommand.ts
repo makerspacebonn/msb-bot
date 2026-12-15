@@ -1,12 +1,10 @@
 import {
     ApplicationCommandData,
-    Client,
-    Interaction, InteractionContextType,
+    InteractionContextType,
     MessageFlags,
     SlashCommandBuilder
 } from "discord.js";
 import {CommandHandler} from "../../DiscordHandler/DiscordHandler";
-import * as schema from "../../db/schema";
 import {eq, and, isNull} from "drizzle-orm";
 
 export class ListUnusedCodesCommandHandler implements CommandHandler {
@@ -27,9 +25,6 @@ export class ListUnusedCodesCommandHandler implements CommandHandler {
         if (interaction.context !== InteractionContextType.Guild) {
             interaction.reply({content: "This command can only be used in a guild"});
             return
-        }
-        if (!config.membercodes && !config.membercodes.allowedRole) {
-             interaction
         }
         await interaction.deferReply({ flags: MessageFlags.Ephemeral })
         if (
@@ -59,10 +54,6 @@ export class ListUnusedCodesCommandHandler implements CommandHandler {
         }
 
         interaction.editReply({content: `Diese Codes sind noch nicht genutzt: \n${text}`});
-    }
-
-    async run(client: Client, interaction: Interaction): Promise<void> {
-       console.log("colled the wrong listunusedcodes command handler")
     }
 
     getName(): string {

@@ -1,7 +1,6 @@
 import {
     ApplicationCommandData,
     ChatInputCommandInteraction,
-    Client,
     GuildMemberRoleManager,
     Interaction, InteractionContextType,
     MessageFlags,

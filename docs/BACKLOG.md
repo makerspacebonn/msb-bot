@@ -109,7 +109,7 @@ Every handler uses the typed pattern, so missing services and config fail at sta
 Done: space-state info, presence, ready, welcome message, welcome infos, next trash dates. Remaining: the three member-code commands, the trash button handler and `/spachtel`.
 
 **AC:** no handler under `src/handlers/` uses the old class shape; each declares its `needs` and config slice; one handler per commit.
-**Notes:** convention in `CLAUDE.md` › Rules. `listUnusedCodesCommand.ts` has a dead `if` block (audit 2026-12-15) to drop while migrating.
+**Notes:** convention in `CLAUDE.md` › Rules.
 
 ### ⏳ S6.2 — Duplicate handlers are rejected instead of silently doubling (S) (ex #5)
 Two event handlers for the same event both register a listener, and two handlers sharing a name silently overwrite each other in the registry.
