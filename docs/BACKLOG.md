@@ -165,7 +165,7 @@ Done 2026-12-15 (`76e57a6`): single lockfile, jest leftovers and unused `dotenv`
 **Notes:** open dev-only finding: esbuild (moderate) via drizzle-kit, not in the image.
 
 ### ⏳ S7.6 — Standard dev lifecycle scripts (S) (ex #24)
-Only `dev` exists, and scratch files (`src/example.ts`, `src/generictest.ts`, `src/test*.ts`, `build.sh`, `output.pdf`) linger.
+Only `dev` exists, and scratch files (`src/example.ts`, `src/generictest.ts`, `src/test*.ts`, `output.pdf`) linger.
 
 **AC:** `dev:start` returns immediately and `dev:status` reports the running bot; the scratch files are gone or tracked for a reason.
 
