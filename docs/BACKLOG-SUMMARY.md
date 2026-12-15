@@ -2,11 +2,10 @@
 
 Generated from [BACKLOG.md](BACKLOG.md) by `scripts/backlog-summary.sh`; don't edit by hand.
 
-**24 open · 0 done** · 🟡 2 · ⏳ 22
+**23 open · 0 done** · 🟡 2 · ⏳ 21
 
-## E1 — Member codes (0/3 done)
+## E1 — Member codes (0/2 done)
 
-- ⏳ S1.1 — Guessing member codes is throttled (S)
 - ⏳ S1.2 — Member-code commands share one database connection (S)
 - ⏳ S1.3 — A member's Discord ID is forgotten when the membership ends (M) (ex #28)
 

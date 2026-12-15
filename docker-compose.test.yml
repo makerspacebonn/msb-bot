@@ -1,0 +1,21 @@
+# Throwaway Postgres for the database tests (scripts/test-db.sh).
+# Own compose project and port, so the dev database is never touched.
+# Data lives on tmpfs: every run starts empty and is built by the migrations.
+# The credentials are test-only and not secret.
+services:
+  postgres-test:
+    image: postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    container_name: msb-bot-test-db
+    environment:
+      POSTGRES_USER: msb_bot_test
+      POSTGRES_PASSWORD: msb_bot_test
+      POSTGRES_DB: msb_bot_test
+    ports:
+      - "127.0.0.1:55433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U msb_bot_test -d msb_bot_test"]
+      interval: 1s
+      retries: 30
+      timeout: 3s

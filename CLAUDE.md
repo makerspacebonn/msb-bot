@@ -8,7 +8,8 @@ Global rules (git, done-gate, secrets, verification, where knowledge goes) are i
 ```bash
 bun install            # one-time after clone
 bun run dev            # bot with --watch (needs .env + msb.config.json)
-bun test               # unit tests (tests/**/*.test.ts)
+bun test               # unit tests (tests/**/*.test.ts); DB tests in tests/db/ are skipped
+bun run test:db        # DB tests against a throwaway Postgres (Docker, port 55433, tmpfs)
 bun run db:generate    # drizzle-kit: new migration from src/db/schema.ts
 bun run db:migrate     # apply migrations (needs DATABASE_URL)
 ```
@@ -16,8 +17,8 @@ Release: push to `main` → GitHub Actions tests, Trivy-scans and pushes `ghcr.i
 
 ## Gate
 - Fast check (after every change): none working yet (ESLint and tsc are not green; see `docs/BACKLOG.md` S7.1, S7.2).
-- Full gate (before "done" / commit): `bun test` and `scripts/backlog-summary.sh --check`
-- Evidence: runner summary line `N pass / 0 fail`.
+- Full gate (before "done" / commit): `bun test`, `bun run test:db` and `scripts/backlog-summary.sh --check` (about 10 s together)
+- Evidence: runner summary lines `N pass / 0 fail` of both test runs.
 
 ## Rules
 - Bun only: `bun test`, never `bunx jest` or `npm test` (see `docs/runtime-traps.md`).
@@ -32,7 +33,7 @@ Release: push to `main` → GitHub Actions tests, Trivy-scans and pushes `ghcr.i
 - `src/handlers/<feature>/`: one feature per folder (trashInfos, spaceState, memberCode, welcome*).
 - `src/db/`: Drizzle schema + migrations (schema `makerspace_bot`).
 - `src/commands/`, `src/events/`: legacy, not loaded.
-- `tests/`: bun tests; `tests/testData/` holds handler fixtures for the loader.
+- `tests/`: bun tests; `tests/testData/` holds handler fixtures for the loader; `tests/db/` needs the test DB (`scripts/test-db.sh`, `docker-compose.test.yml`) and drives commands with fake interactions.
 
 ## Docs (read before touching the area)
 | Topic | File |

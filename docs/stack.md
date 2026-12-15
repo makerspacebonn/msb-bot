@@ -7,6 +7,7 @@ Last reviewed: 2026-12-15 (dependency audit)
 |---|---|---|---|---|
 | runtime / package manager | Bun 1.4.4 (pinned in Dockerfile and CI) | npm / node | one tool; native TS | — |
 | unit tests | `bun test` | jest (leftovers removed 2026-12-15) | jest preset can't parse the tests | 2026-05 |
+| DB tests | `bun run test:db`: Postgres 17 in Docker (`docker-compose.test.yml`, tmpfs, port 55433), built by the migrations each run, one run at a time | the dev database | tests must not depend on or change dev data | 2026-12 |
 | Discord API | discord.js ^14.28 | | | — |
 | DB access | Drizzle ORM ^0.45 + drizzle-kit ^0.31, `pg` ^8 (Postgres, schema `makerspace_bot`) | | migrations in `src/db/migrations` | — |
 | validation / config | zod ^4.6 via `registerConfigSlice` | | typed config, fail fast in `start()` | 2026-05 |

@@ -11,7 +11,7 @@ import {CommandHandler} from "../../DiscordHandler/DiscordHandler";
 import {drizzle} from "drizzle-orm/node-postgres";
 import * as schema from "../../db/schema";
 import {CodePdf} from "./CodePdf";
-import {randomInt} from "node:crypto";
+import {generateWordCode} from "../../Services/memberCodeFormat";
 
 /* TODO
     - add a check if the user is allowed to use this command
@@ -60,10 +60,7 @@ export class GenerateCodesCommandHandler implements CommandHandler {
         const codes = []
         let from,to
         for (let i = 0; i < amount; i++) {
-            const memberCode = await db.insert(schema.memberCodesTable).values({
-                code: this.generateVoucherCode(),
-                guildId: interaction.guild.id,
-            }).returning()
+            const memberCode = await this.insertUniqueCode(db, interaction.guild.id)
             codes.push(memberCode[0].code + '-' +memberCode[0].id)
             if (i == 0) from = memberCode[0].id
             if (i == amount-1) to = memberCode[0].id
@@ -89,16 +86,15 @@ export class GenerateCodesCommandHandler implements CommandHandler {
         return this.command.name
     }
 
-    private generateVoucherCode(): string {
-        const characters = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-        const length = 6;
-        let voucherCode = '';
-
-        for (let i = 0; i < length; i++) {
-            const randomIndex = randomInt(characters.length);
-            voucherCode += characters[randomIndex];
+    // Word pairs repeat now and then, and `code` is unique: draw again on a clash.
+    private async insertUniqueCode(db, guildId: string) {
+        for (let attempt = 0; attempt < 20; attempt++) {
+            const inserted = await db.insert(schema.memberCodesTable)
+                .values({code: generateWordCode(), guildId})
+                .onConflictDoNothing({target: schema.memberCodesTable.code})
+                .returning()
+            if (inserted.length > 0) return inserted
         }
-
-        return voucherCode;
+        throw new Error("no free member code after 20 attempts")
     }
 }

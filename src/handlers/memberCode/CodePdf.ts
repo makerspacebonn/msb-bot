@@ -15,6 +15,14 @@ export class CodePdf {
     }
 
 
+    // 45 pt like before, smaller when a longer word code would not fit the card.
+    private codeFontSize(code: string): number {
+        const maxSize = 45
+        const available = this.toPoints(108)
+        this.doc.font('SourceCodePro').fontSize(maxSize)
+        return Math.min(maxSize, Math.floor(maxSize * available / this.doc.widthOfString(code)))
+    }
+
     renderCodeParts(code: string, y: number): void {
         const xStart = this.toPoints(20)
         this.doc.image(__dirname + '/images/makerspace-discord-qr-code.png', this.toPoints(5) + xStart, y + this.toPoints(1), { height: this.toPoints(48) });
@@ -29,8 +37,8 @@ export class CodePdf {
         this.doc
             .font('SourceCodePro')
             .fillColor('black')
-            .fontSize(45)
-            .text(code, this.toPoints(59) + xStart, y + this.toPoints(12));
+            .fontSize(this.codeFontSize(code))
+            .text(code, this.toPoints(59) + xStart, y + this.toPoints(12), { lineBreak: false });
         this.doc
             .font('SourceCodePro')
             .fontSize(10)

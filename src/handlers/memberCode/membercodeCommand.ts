@@ -12,6 +12,7 @@ import {drizzle} from "drizzle-orm/node-postgres";
 import * as schema from "../../db/schema";
 import {eq, and, isNull} from "drizzle-orm";
 import {NodePgDatabase} from "drizzle-orm/node-postgres/driver";
+import {AttemptLimiter, codeMatches, parseEnteredCode} from "../../Services/memberCodeFormat";
 const appConfig = require('../../../msb.config')
 
 export class MembercodeCommandHandler implements CommandHandler {
@@ -32,12 +33,16 @@ export class MembercodeCommandHandler implements CommandHandler {
         ).toJSON() as ApplicationCommandData
 
 
+    // Failed attempts per person, so codes can't be guessed (S1.1).
+    private limiter = new AttemptLimiter()
+
     async run(client: Client, interaction: Interaction): Promise<void> {
         if (!interaction.isChatInputCommand()) return
-        const command = new MembercodeCommand({interaction})
+        const command = new MembercodeCommand({interaction, limiter: this.limiter})
         await command
             .showUserThatWeAreProcessing()
             .validateIfAlreadyMember()
+            .refuseWhenTooManyFailures()
             .validateEnteredCode()
             .validateThatCodeExistsAndHasntBeenUsed()
             .claimCode()
@@ -58,13 +63,18 @@ class ValidationError extends Error {
     }
 }
 
+// A wrong, unknown or already used code: counts towards the attempt limit.
+class FailedAttempt extends ValidationError {}
+
 class MembercodeCommand {
     private promise: Promise<any>;
     private interaction: ChatInputCommandInteraction;
     private db: NodePgDatabase<typeof import("../../db/schema")>;
+    private limiter: AttemptLimiter;
 
-    constructor({interaction}: { interaction: ChatInputCommandInteraction }) {
+    constructor({interaction, limiter}: { interaction: ChatInputCommandInteraction, limiter: AttemptLimiter }) {
         this.interaction = interaction
+        this.limiter = limiter
         this.promise = Promise.resolve();
         this.db = drizzle(process.env.DATABASE_URL, {schema});
     }
@@ -86,20 +96,33 @@ class MembercodeCommand {
     }
 
 
+    refuseWhenTooManyFailures() : this {
+        this.promise = this.promise.then(() => {
+            if (this.limiter.isBlocked(this.interaction.user.id, new Date())) {
+                console.warn(`membercode: too many failed attempts, refused user ${this.interaction.user.id}`)
+                throw new ValidationError('Das waren zu viele falsche Codes. Bitte versuch es in einer Stunde noch einmal.')
+            }
+        })
+        return this
+    }
+
     validateEnteredCode() : this {
         this.promise = this.promise.then(() => {
             const code = this.interaction.options.getString('code')
-            let [code_part1, code_part2] = code.split("-")
-            if ( parseInt(code_part2).toString() != code_part2) {
-                throw new ValidationError(`Der Code **${code}** ist ungueltig.`)
+            const entered = parseEnteredCode(code)
+            if (!entered) {
+                throw new FailedAttempt(`Der Code **${code}** ist ungueltig.`)
             }
-            return [code_part1, code_part2, code]
+            return {entered, code}
         })
         return this
     }
 
     informAboutErrors() {
         this.promise.catch((error: Error) => {
+            if (error instanceof FailedAttempt) {
+                this.limiter.recordFailure(this.interaction.user.id, new Date())
+            }
             if (error instanceof ValidationError) {
                 this.interaction.editReply({content: error.message})
                 return
@@ -111,20 +134,19 @@ class MembercodeCommand {
     }
 
     validateThatCodeExistsAndHasntBeenUsed() {
-        this.promise = this.promise.then(async ([code_part1, code_part2, code]) => {
+        this.promise = this.promise.then(async ({entered, code}) => {
             const memberCode = await this.db.query.memberCodesTable.findFirst({where: (codes) =>
                 and(
-                    eq(codes.code, code_part1),
-                    eq(codes.id, parseInt(code_part2)),
+                    eq(codes.id, entered.id),
                     eq(codes.guildId, this.interaction.guild.id)
                 )
             })
-            if (!memberCode || memberCode.code != code_part1) {
-                throw new ValidationError(`Den Code **${code}** haben wir leider nicht gefunden.`);
+            if (!memberCode || !codeMatches(memberCode.code, entered)) {
+                throw new FailedAttempt(`Den Code **${code}** haben wir leider nicht gefunden.`);
             }
 
             if(memberCode.userId) {
-                throw new ValidationError(`Der Code **${code}** wurde bereits verwendet.`);
+                throw new FailedAttempt(`Der Code **${code}** wurde bereits verwendet.`);
             }
             return memberCode
 
