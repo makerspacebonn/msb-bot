@@ -8,10 +8,9 @@ import {
     SlashCommandBuilder
 } from "discord.js";
 import {CommandHandler} from "../../DiscordHandler/DiscordHandler";
-import {drizzle} from "drizzle-orm/node-postgres";
 import * as schema from "../../db/schema";
 import {eq, and, isNull} from "drizzle-orm";
-import {NodePgDatabase} from "drizzle-orm/node-postgres/driver";
+import type {Db} from "../../db/client";
 import {AttemptLimiter, codeMatches, parseEnteredCode} from "../../Services/memberCodeFormat";
 const appConfig = require('../../../msb.config')
 
@@ -36,9 +35,9 @@ export class MembercodeCommandHandler implements CommandHandler {
     // Failed attempts per person, so codes can't be guessed (S1.1).
     private limiter = new AttemptLimiter()
 
-    async run(client: Client, interaction: Interaction): Promise<void> {
+    async execute({interaction, db}: {interaction: Interaction, db: Db}): Promise<void> {
         if (!interaction.isChatInputCommand()) return
-        const command = new MembercodeCommand({interaction, limiter: this.limiter})
+        const command = new MembercodeCommand({interaction, limiter: this.limiter, db})
         await command
             .showUserThatWeAreProcessing()
             .validateIfAlreadyMember()
@@ -69,14 +68,14 @@ class FailedAttempt extends ValidationError {}
 class MembercodeCommand {
     private promise: Promise<any>;
     private interaction: ChatInputCommandInteraction;
-    private db: NodePgDatabase<typeof import("../../db/schema")>;
+    private db: Db;
     private limiter: AttemptLimiter;
 
-    constructor({interaction, limiter}: { interaction: ChatInputCommandInteraction, limiter: AttemptLimiter }) {
+    constructor({interaction, limiter, db}: { interaction: ChatInputCommandInteraction, limiter: AttemptLimiter, db: Db }) {
         this.interaction = interaction
         this.limiter = limiter
         this.promise = Promise.resolve();
-        this.db = drizzle(process.env.DATABASE_URL, {schema});
+        this.db = db
     }
 
     showUserThatWeAreProcessing() : this {

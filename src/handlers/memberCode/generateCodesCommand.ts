@@ -8,7 +8,6 @@ import {
     SlashCommandBuilder
 } from "discord.js";
 import {CommandHandler} from "../../DiscordHandler/DiscordHandler";
-import {drizzle} from "drizzle-orm/node-postgres";
 import * as schema from "../../db/schema";
 import {CodePdf} from "./CodePdf";
 import {generateWordCode} from "../../Services/memberCodeFormat";
@@ -42,7 +41,7 @@ export class GenerateCodesCommandHandler implements CommandHandler {
         )
         .toJSON() as ApplicationCommandData
 
-    async execute({ interaction, config, logger }) {
+    async execute({ interaction, config, logger, db }) {
         logger.debug('called generateCodes')
         if (!interaction.isChatInputCommand()) return
         await interaction.deferReply({ flags: MessageFlags.Ephemeral })
@@ -56,7 +55,6 @@ export class GenerateCodesCommandHandler implements CommandHandler {
         }
 
         const amount = interaction.options.getInteger('amount')
-        const db = drizzle(process.env.DATABASE_URL, {schema});
         const codes = []
         let from,to
         for (let i = 0; i < amount; i++) {

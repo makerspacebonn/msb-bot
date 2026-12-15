@@ -2,7 +2,7 @@
 // throwaway Postgres and sets TEST_DATABASE_URL. Plain `bun test` skips them.
 // @ts-ignore
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { createDb } from "../../src/db/client";
 import { eq } from "drizzle-orm";
 import * as schema from "../../src/db/schema";
 import type { MembercodeCommandHandler } from "../../src/handlers/memberCode/membercodeCommand";
@@ -48,7 +48,7 @@ function fakeInteraction(options: { guildId: string; userId: string; code?: stri
 }
 
 describe.skipIf(!runAgainstTestDb)("member codes against the test database", () => {
-    const db = drizzle(testDb!, { schema });
+    const db = createDb(testDb!);
     afterAll(() => db.$client.end());
 
     // Imported only here: the handlers read msb.config.json (gitignored) at import time,
@@ -63,7 +63,7 @@ describe.skipIf(!runAgainstTestDb)("member codes against the test database", () 
 
     const redeem = async (handler: MembercodeCommandHandler, guildId: string, userId: string, code: string) => {
         const run = fakeInteraction({ guildId, userId, code });
-        await handler.run({} as any, run.interaction);
+        await handler.execute({ interaction: run.interaction, db });
         return { reply: await run.done, rolesAdded: run.rolesAdded };
     };
 
@@ -71,7 +71,7 @@ describe.skipIf(!runAgainstTestDb)("member codes against the test database", () 
         const admin = nextId();
         const run = fakeInteraction({ guildId, userId: admin, amount });
         const config = { membercodes: { allowedUsers: [admin], allowedRole: "none" } };
-        await new generateCommands.GenerateCodesCommandHandler().execute({ interaction: run.interaction, config, logger: { debug() {} } } as any);
+        await new generateCommands.GenerateCodesCommandHandler().execute({ interaction: run.interaction, config, logger: { debug() {} }, db } as any);
         return run.replies.at(-1)!.split("\n").slice(1);
     };
 
@@ -128,5 +128,18 @@ describe.skipIf(!runAgainstTestDb)("member codes against the test database", () 
 
         const someoneElse = await redeem(handler, guildId, nextId(), code);
         expect(someoneElse.reply).toContain("Willkommen im Mitgliederbereich");
+    });
+
+    test("50 redemptions don't open more database connections (S1.2)", async () => {
+        const openConnections = async () => {
+            const result = await db.$client.query("select count(*)::int as n from pg_stat_activity where datname = current_database()");
+            return result.rows[0].n as number;
+        };
+        const guildId = nextId();
+        const handler = newRedeemHandler();
+        for (let i = 0; i < 5; i++) await redeem(handler, guildId, nextId(), `warm-up-${i + 1}`);
+        const before = await openConnections();
+        for (let i = 0; i < 50; i++) await redeem(handler, guildId, nextId(), `nicht-da-${i + 1}`);
+        expect(await openConnections()).toBe(before);
     });
 });

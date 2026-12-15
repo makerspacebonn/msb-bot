@@ -18,11 +18,6 @@ Restructured 2026-12-15 from the old numbered `BACKLOG.md`; new stories S1.1, S1
 ## E1 — Member codes
 Only people with a real code get into the member area, and redeeming a code stays reliable.
 
-### ⏳ S1.2 — Member-code commands share one database connection (S)
-Every `/membercode`, `/generatemembercodes` and `/listunusedcodes` call opens its own connection pool and never closes it. Under many calls the bot holds more database connections than it needs (security audit 2026-12-15). Behaviour-neutral.
-
-**AC:** 50 `/membercode` calls in a row leave the number of open database connections of the bot unchanged; all three commands work as before.
-
 ### ⏳ S1.3 — A member's Discord ID is forgotten when the membership ends (M) (ex #28)
 The bot keeps who redeemed a code and when, for ever, even after the person loses the member role or leaves (privacy check, `msb-datenschutz/dienste/discord.md`).
 
@@ -173,6 +168,7 @@ Only `dev` exists, and scratch files (`src/example.ts`, `src/generictest.ts`, `s
 
 ## Done (summaries; full text in docs/backlog-archive/)
 - ✅ S1.1 — Guessing member codes is throttled; word codes (2026-12-15) → [archive](backlog-archive/E1-member-codes.md)
+- ✅ S1.2 — Member-code commands share one database connection (2026-12-15) → [archive](backlog-archive/E1-member-codes.md)
 - ✅ S3.1 — The black bin gets no "put it out" button (2026-12-15) → [archive](backlog-archive/E3-trash-reminders.md)
 - ✅ S3.4 — Trash messages come at fixed times, once (2026-12-15) → [archive](backlog-archive/E3-trash-reminders.md)
 - ✅ S6.5 — Stray legacy and WIP files deleted (2026-12-15) → [archive](backlog-archive/E6-handler-framework.md)

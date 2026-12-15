@@ -7,6 +7,7 @@ const { DiscordHandler } = require('./DiscordHandler/DiscordHandler')
 import {migrate} from 'drizzle-orm/node-postgres/migrator';
 import * as schema from "./db/schema";
 import pino from 'pino'
+import { createDb } from './db/client';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { TrashDiscordService } from './Services/trashDiscordService'
 
@@ -98,6 +99,7 @@ discordHandler.addService('trashService', trashService)
 discordHandler.addService('config', config)
 discordHandler.addService('logger', logger)
 discordHandler.addService('spaceStateService', new SpaceStateService())
+discordHandler.addService('db', createDb(process.env.DATABASE_URL))
 
 try {
   discordHandler.start()

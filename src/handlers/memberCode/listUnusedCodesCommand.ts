@@ -6,7 +6,6 @@ import {
     SlashCommandBuilder
 } from "discord.js";
 import {CommandHandler} from "../../DiscordHandler/DiscordHandler";
-import {drizzle} from "drizzle-orm/node-postgres";
 import * as schema from "../../db/schema";
 import {eq, and, isNull} from "drizzle-orm";
 
@@ -23,7 +22,7 @@ export class ListUnusedCodesCommandHandler implements CommandHandler {
         ])
         .toJSON() as ApplicationCommandData
 
-    async execute({ interaction, config, logger }) {
+    async execute({ interaction, config, logger, db }) {
         if (!interaction.isChatInputCommand()) return
         if (interaction.context !== InteractionContextType.Guild) {
             interaction.reply({content: "This command can only be used in a guild"});
@@ -41,7 +40,6 @@ export class ListUnusedCodesCommandHandler implements CommandHandler {
             return
         }
 
-        const db = drizzle(process.env.DATABASE_URL, {schema});
         const unusedCodes = await db.query.memberCodesTable.findMany({where: (codes) =>
                 and(
                     isNull(codes.usedAt),
